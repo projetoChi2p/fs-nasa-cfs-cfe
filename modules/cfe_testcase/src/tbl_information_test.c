@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -46,7 +46,7 @@ void TestGetStatus(void)
 void TestGetInfo(void)
 {
     CFE_TBL_Info_t TblInfo;
-    const char *   BadTblName = "BadTable";
+    const char    *BadTblName = "BadTable";
 
     memset(&TblInfo, 0, sizeof(TblInfo));
 
@@ -77,7 +77,7 @@ void TestGetInfo(void)
 void TestNotifyByMessage(void)
 {
     CFE_TBL_Handle_t  SharedTblHandle = CFE_TBL_BAD_TABLE_HANDLE;
-    const char *      SharedTblName   = CFE_ASSERT_SHARED_TBL_NAME;
+    const char       *SharedTblName   = CFE_ASSERT_SHARED_TBL_NAME;
     CFE_SB_MsgId_t    TestMsgId       = CFE_SB_ValueToMsgId(CFE_TEST_CMD_MID);
     CFE_MSG_FcnCode_t TestCmdCode     = 0;
     uint32            TestParameter   = 0;

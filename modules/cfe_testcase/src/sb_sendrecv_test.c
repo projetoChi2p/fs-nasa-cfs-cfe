@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -61,7 +61,7 @@ void TestBasicTransmitRecv(void)
     CFE_TEST_TestTlmMessage64_t        TlmMsg;
     CFE_SB_MsgId_t                     MsgId;
     CFE_MSG_SequenceCount_t            Seq1, Seq2;
-    CFE_SB_Buffer_t *                  MsgBuf;
+    CFE_SB_Buffer_t                   *MsgBuf;
     const CFE_TEST_TestCmdMessage64_t *CmdPtr;
     const CFE_TEST_TestTlmMessage64_t *TlmPtr;
 
@@ -216,10 +216,10 @@ void TestMsgBroadcast(void)
     CFE_SB_PipeId_t                    PipeId4 = CFE_SB_INVALID_PIPE;
     CFE_TEST_TestCmdMessage64_t        CmdMsg;
     CFE_SB_MsgId_t                     MsgId = CFE_SB_INVALID_MSG_ID;
-    CFE_SB_Buffer_t *                  MsgBuf1;
-    CFE_SB_Buffer_t *                  MsgBuf2;
-    CFE_SB_Buffer_t *                  MsgBuf3;
-    CFE_SB_Buffer_t *                  MsgBuf4;
+    CFE_SB_Buffer_t                   *MsgBuf1;
+    CFE_SB_Buffer_t                   *MsgBuf2;
+    CFE_SB_Buffer_t                   *MsgBuf3;
+    CFE_SB_Buffer_t                   *MsgBuf4;
     const CFE_TEST_TestCmdMessage64_t *CmdPtr;
 
     memset(&CmdMsg, 0, sizeof(CmdMsg));
@@ -369,9 +369,9 @@ void TestZeroCopyTransmitRecv(void)
 {
     CFE_SB_PipeId_t         PipeId1 = CFE_SB_INVALID_PIPE;
     CFE_SB_PipeId_t         PipeId2 = CFE_SB_INVALID_PIPE;
-    CFE_SB_Buffer_t *       CmdBuf;
-    CFE_SB_Buffer_t *       TlmBuf;
-    CFE_SB_Buffer_t *       MsgBuf;
+    CFE_SB_Buffer_t        *CmdBuf;
+    CFE_SB_Buffer_t        *TlmBuf;
+    CFE_SB_Buffer_t        *MsgBuf;
     CFE_SB_MsgId_t          MsgId = CFE_SB_INVALID_MSG_ID;
     CFE_MSG_SequenceCount_t SeqCmd1;
     CFE_MSG_SequenceCount_t SeqTlm1;
@@ -555,29 +555,44 @@ void TestMiscMessageUtils(void)
     memset(TestString, 'y', sizeof(TestString));
 
     /* nominal CFE_SB_MessageStringGet */
-    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(TestString, CFE_FT_BigMsg.StringBuffer, RefString1, sizeof(TestString),
+    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(TestString,
+                                              CFE_FT_BigMsg.StringBuffer,
+                                              RefString1,
+                                              sizeof(TestString),
                                               sizeof(CFE_FT_BigMsg.StringBuffer)),
                       CFE_FT_STRINGBUF_SIZE);
 
     /* The result should be null terminated, even if the input was not */
     UtAssert_ZERO(TestString[CFE_FT_STRINGBUF_SIZE]);
-    UtAssert_STRINGBUF_EQ(TestString, sizeof(TestString), CFE_FT_BigMsg.StringBuffer,
+    UtAssert_STRINGBUF_EQ(TestString,
+                          sizeof(TestString),
+                          CFE_FT_BigMsg.StringBuffer,
                           sizeof(CFE_FT_BigMsg.StringBuffer));
 
     /* No default */
     memset(&CFE_FT_BigMsg, 'w', sizeof(CFE_FT_BigMsg));
-    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(TestString, CFE_FT_BigMsg.StringBuffer, NULL, sizeof(TestString),
+    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(TestString,
+                                              CFE_FT_BigMsg.StringBuffer,
+                                              NULL,
+                                              sizeof(TestString),
                                               sizeof(CFE_FT_BigMsg.StringBuffer)),
                       CFE_FT_STRINGBUF_SIZE);
-    UtAssert_STRINGBUF_EQ(TestString, sizeof(TestString), CFE_FT_BigMsg.StringBuffer,
+    UtAssert_STRINGBUF_EQ(TestString,
+                          sizeof(TestString),
+                          CFE_FT_BigMsg.StringBuffer,
                           sizeof(CFE_FT_BigMsg.StringBuffer));
     UtAssert_ZERO(TestString[CFE_FT_STRINGBUF_SIZE]);
-    UtAssert_STRINGBUF_EQ(TestString, sizeof(TestString), CFE_FT_BigMsg.StringBuffer,
+    UtAssert_STRINGBUF_EQ(TestString,
+                          sizeof(TestString),
+                          CFE_FT_BigMsg.StringBuffer,
                           sizeof(CFE_FT_BigMsg.StringBuffer));
 
     /* Check if the input is empty */
     memset(&CFE_FT_BigMsg, 0, sizeof(CFE_FT_BigMsg));
-    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(TestString, CFE_FT_BigMsg.StringBuffer, RefString1, sizeof(TestString),
+    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(TestString,
+                                              CFE_FT_BigMsg.StringBuffer,
+                                              RefString1,
+                                              sizeof(TestString),
                                               sizeof(CFE_FT_BigMsg.StringBuffer)),
                       sizeof(RefString1) - 1);
     UtAssert_STRINGBUF_EQ(TestString, sizeof(TestString), RefString1, sizeof(RefString1));
@@ -590,17 +605,25 @@ void TestMiscMessageUtils(void)
     UtAssert_STRINGBUF_EQ(TestString, sizeof(TestString), "", 1);
 
     /* bad inputs */
-    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(NULL, CFE_FT_BigMsg.StringBuffer, RefString1, sizeof(TestString),
+    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(NULL,
+                                              CFE_FT_BigMsg.StringBuffer,
+                                              RefString1,
+                                              sizeof(TestString),
                                               sizeof(CFE_FT_BigMsg.StringBuffer)),
                       CFE_SB_BAD_ARGUMENT);
-    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(TestString, CFE_FT_BigMsg.StringBuffer, RefString1, 0,
+    UtAssert_INT32_EQ(CFE_SB_MessageStringGet(TestString,
+                                              CFE_FT_BigMsg.StringBuffer,
+                                              RefString1,
+                                              0,
                                               sizeof(CFE_FT_BigMsg.StringBuffer)),
                       CFE_SB_BAD_ARGUMENT);
 
     /* nominal CFE_SB_MessageStringSet */
     memset(TestString, 'z', sizeof(TestString));
-    UtAssert_INT32_EQ(CFE_SB_MessageStringSet(CFE_FT_BigMsg.StringBuffer, TestString,
-                                              sizeof(CFE_FT_BigMsg.StringBuffer), sizeof(TestString)),
+    UtAssert_INT32_EQ(CFE_SB_MessageStringSet(CFE_FT_BigMsg.StringBuffer,
+                                              TestString,
+                                              sizeof(CFE_FT_BigMsg.StringBuffer),
+                                              sizeof(TestString)),
                       CFE_FT_STRINGBUF_SIZE);
     UtAssert_STRINGBUF_EQ(TestString, CFE_FT_STRINGBUF_SIZE, CFE_FT_BigMsg.StringBuffer, CFE_FT_STRINGBUF_SIZE);
 
@@ -612,9 +635,44 @@ void TestMiscMessageUtils(void)
     /* bad inputs */
     UtAssert_INT32_EQ(CFE_SB_MessageStringSet(NULL, TestString, sizeof(CFE_FT_BigMsg.StringBuffer), sizeof(TestString)),
                       CFE_SB_BAD_ARGUMENT);
-    UtAssert_INT32_EQ(CFE_SB_MessageStringSet(CFE_FT_BigMsg.StringBuffer, NULL, sizeof(CFE_FT_BigMsg.StringBuffer),
+    UtAssert_INT32_EQ(CFE_SB_MessageStringSet(CFE_FT_BigMsg.StringBuffer,
+                                              NULL,
+                                              sizeof(CFE_FT_BigMsg.StringBuffer),
                                               sizeof(TestString)),
                       CFE_SB_BAD_ARGUMENT);
+}
+
+void TestSourceRouting(void)
+{
+    CFE_SB_Buffer_t       *TxBufPtr;
+    const CFE_SB_Buffer_t *RxBufPtr;
+    size_t                 RxSize;
+    CFE_SB_MsgId_t         RxMsgId;
+    CFE_SB_PipeId_t        PipeId;
+
+    /* Random data -- not a CCSDS header (this is intentional) */
+    const uint8_t Content[16] = { 0xe9, 0xf2, 0x67, 0x3d, 0x5e, 0x54, 0x1a, 0xa5,
+                                  0xe9, 0xe2, 0x11, 0xe8, 0x71, 0x85, 0xb7, 0x0d };
+
+    /* Setup, create a pipe and subscribe (one cmd, one tlm) */
+    UtAssert_INT32_EQ(CFE_SB_CreatePipe(&PipeId, 5, "TestPipe"), CFE_SUCCESS);
+    UtAssert_INT32_EQ(CFE_SB_SubscribeEx(CFE_FT_CMD_MSGID, PipeId, CFE_SB_DEFAULT_QOS, 3), CFE_SUCCESS);
+
+    TxBufPtr = CFE_SB_AllocateMessageBuffer(sizeof(Content));
+    UtAssert_NOT_NULL(TxBufPtr);
+    memcpy(TxBufPtr, Content, sizeof(Content));
+
+    UtAssert_INT32_EQ(CFE_SB_TransmitBufferWithRoute(TxBufPtr, sizeof(Content), CFE_FT_CMD_MSGID, false, CFE_SB_POLL),
+                      CFE_SUCCESS);
+    UtAssert_INT32_EQ(CFE_SB_ReceiveBufferWithRoute(PipeId, &RxBufPtr, &RxSize, &RxMsgId, false, CFE_SB_POLL),
+                      CFE_SUCCESS);
+
+    UtAssert_ADDRESS_EQ(RxBufPtr, TxBufPtr);
+    UtAssert_UINT32_EQ(RxSize, sizeof(Content));
+    CFE_Assert_MSGID_EQ(RxMsgId, CFE_FT_CMD_MSGID);
+
+    /* Cleanup */
+    UtAssert_INT32_EQ(CFE_SB_DeletePipe(PipeId), CFE_SUCCESS);
 }
 
 void SBSendRecvTestSetup(void)
@@ -625,6 +683,7 @@ void SBSendRecvTestSetup(void)
     UtTest_Add(TestBasicTransmitRecv, NULL, NULL, "Test Basic Transmit/Receive");
     UtTest_Add(TestZeroCopyTransmitRecv, NULL, NULL, "Test Zero Copy Transmit/Receive");
     UtTest_Add(TestMsgBroadcast, NULL, NULL, "Test Msg Broadcast");
+    UtTest_Add(TestSourceRouting, NULL, NULL, "Test Source Routing APIs");
     UtTest_Add(TestMiscMessageUtils, NULL, NULL, "Test Miscellaneous Message Utility APIs");
     UtTest_Add(TestMessageUserDataAccess, NULL, NULL, "Test Message UserData APIs");
 }

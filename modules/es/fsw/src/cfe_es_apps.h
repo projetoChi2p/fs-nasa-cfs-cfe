@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -41,11 +41,6 @@
 #include "cfe_fs_api_typedefs.h"
 
 /*
-** Macro Definitions
-*/
-#define CFE_ES_STARTSCRIPT_MAX_TOKENS_PER_LINE 8
-
-/*
 ** Type Definitions
 */
 
@@ -56,8 +51,8 @@
 */
 typedef struct
 {
-    uint32 AppControlRequest; /* What the App should be doing next */
-    int32  AppTimerMsec;      /* Countdown timer for killing an app, in milliseconds */
+    CFE_ES_RunStatus_Enum_t AppControlRequest; /* What the App should be doing next */
+    int32                   AppTimerMsec;      /* Countdown timer for killing an app, in milliseconds */
 } CFE_ES_ControlReq_t;
 
 /*
@@ -163,33 +158,10 @@ typedef struct
     CFE_ES_ModuleLoadStatus_t LoadStatus;               /* Runtime information about the module */
 } CFE_ES_LibRecord_t;
 
-/*
-** CFE_ES_AppTableScanState_t is an internal structure used to keep state of
-** the background app table scan/cleanup process
-*/
-typedef struct
-{
-    uint32 PendingAppStateChanges;
-    uint32 BackgroundScanTimer;
-    uint8  LastScanCommandCount;
-} CFE_ES_AppTableScanState_t;
-
 /*****************************************************************************/
 /*
 ** Function prototypes
 */
-
-/*---------------------------------------------------------------------------------------*/
-/**
- * This routine loads/starts cFE applications.
- */
-void CFE_ES_StartApplications(uint32 ResetType, const char *StartFilePath);
-
-/*---------------------------------------------------------------------------------------*/
-/**
- * This function parses the startup file line for an individual cFE application.
- */
-int32 CFE_ES_ParseFileEntry(const char **TokenList, uint32 NumTokens);
 
 /*---------------------------------------------------------------------------------------*/
 /**
@@ -200,8 +172,10 @@ int32 CFE_ES_ParseFileEntry(const char **TokenList, uint32 NumTokens);
  * This only loads the code and looks up relevant runtime information.
  * It does not start any tasks.
  */
-int32 CFE_ES_LoadModule(CFE_ResourceId_t ParentResourceId, const char *ModuleName,
-                        const CFE_ES_ModuleLoadParams_t *LoadParams, CFE_ES_ModuleLoadStatus_t *LoadStatus);
+int32 CFE_ES_LoadModule(CFE_ResourceId_t                 ParentResourceId,
+                        const char                      *ModuleName,
+                        const CFE_ES_ModuleLoadParams_t *LoadParams,
+                        CFE_ES_ModuleLoadStatus_t       *LoadStatus);
 
 /*---------------------------------------------------------------------------------------*/
 /**
@@ -224,6 +198,24 @@ void CFE_ES_TaskEntryPoint(void);
 
 /*---------------------------------------------------------------------------------------*/
 /**
+ * Helper function to find a matching app record for an operation
+ *
+ * Returns a pointer to the matching app record after verifying:
+ * 1. The appID is valid and matches
+ * 2. The app is a user defined app, not a CORE app
+ * 3. The app is running
+ *
+ * If successful, the pointer to the record is returned with the ES lock
+ * still held from the check, ready for the actual operation.  The lock must
+ * be released by the caller.
+ *
+ * If any check failed, writes to syslog, releases the lock, and returns NULL.
+ * There is no additional action to be taken by the caller in this case.
+ */
+CFE_ES_AppRecord_t *CFE_ES_LockUserAppRecord(CFE_ES_AppId_t AppID, const char *LogMsgAction);
+
+/*---------------------------------------------------------------------------------------*/
+/**
  * Helper function to start (but not load) a new app/lib module
  *
  * Note that OSAL does not separate the action of creating and start a task, providing
@@ -234,8 +226,11 @@ void CFE_ES_TaskEntryPoint(void);
  * Therefore this calls a dedicated CFE_ES_AppEntryPoint which then will wait until
  * the task is fully registered in the global, before calling the actual app entry point.
  */
-int32 CFE_ES_StartAppTask(CFE_ES_TaskId_t *TaskIdPtr, const char *TaskName, CFE_ES_TaskEntryFuncPtr_t EntryFunc,
-                          const CFE_ES_TaskStartParams_t *Params, CFE_ES_AppId_t ParentAppId);
+int32 CFE_ES_StartAppTask(CFE_ES_TaskId_t                *TaskIdPtr,
+                          const char                     *TaskName,
+                          CFE_ES_TaskEntryFuncPtr_t       EntryFunc,
+                          const CFE_ES_TaskStartParams_t *Params,
+                          CFE_ES_AppId_t                  ParentAppId);
 
 /*---------------------------------------------------------------------------------------*/
 /**
@@ -252,16 +247,6 @@ int32 CFE_ES_AppCreate(CFE_ES_AppId_t *ApplicationIdPtr, const char *AppName, co
  * This function loads and initializes a cFE Shared Library.
  */
 int32 CFE_ES_LoadLibrary(CFE_ES_LibId_t *LibraryIdPtr, const char *LibName, const CFE_ES_ModuleLoadParams_t *Params);
-
-/*---------------------------------------------------------------------------------------*/
-/**
- * Scan the Application Table for actions to take
- *
- * This function scans the ES Application table and acts on the changes
- * in application states. This is where the external cFE Applications are
- * restarted, reloaded, or deleted.
- */
-bool CFE_ES_RunAppTableScan(uint32 ElapsedTime, void *Arg);
 
 /*---------------------------------------------------------------------------------------*/
 /**
@@ -287,14 +272,12 @@ bool CFE_ES_BackgroundERLogFileDataGetter(void *Meta, uint32 RecordNum, void **B
  *
  * Report events during writing exception & reset log to a file
  */
-void CFE_ES_BackgroundERLogFileEventHandler(void *Meta, CFE_FS_FileWriteEvent_t Event, int32 Status, uint32 RecordNum,
-                                            size_t BlockSize, size_t Position);
-
-/*---------------------------------------------------------------------------------------*/
-/**
- * Perform the requested control action for an application
- */
-void CFE_ES_ProcessControlRequest(CFE_ES_AppId_t AppId);
+void CFE_ES_BackgroundERLogFileEventHandler(void                   *Meta,
+                                            CFE_FS_FileWriteEvent_t Event,
+                                            int32                   Status,
+                                            uint32                  RecordNum,
+                                            size_t                  BlockSize,
+                                            size_t                  Position);
 
 /*---------------------------------------------------------------------------------------*/
 /**

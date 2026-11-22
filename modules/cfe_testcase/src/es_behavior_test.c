@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -31,10 +31,10 @@
 
 void TestRunCounter(void)
 {
-    CFE_ES_TaskId_t   TaskId;
-    CFE_ES_TaskInfo_t TaskInfo;
-    uint32            ExecutionCounter;
-    uint32            RunStatus = CFE_ES_RunStatus_APP_RUN;
+    CFE_ES_TaskId_t         TaskId;
+    CFE_ES_TaskInfo_t       TaskInfo;
+    uint32                  ExecutionCounter;
+    CFE_ES_RunStatus_Enum_t RunStatus = CFE_ES_RunStatus_APP_RUN;
 
     UtPrintf("Testing: CFE_ES_RunLoop, CFE_ES_IncrementTaskCounter");
 
@@ -63,7 +63,7 @@ void TestWaitBehavior(void)
     CFE_TIME_SysTime_t start;
     CFE_TIME_SysTime_t end;
     CFE_TIME_SysTime_t TimePassed;
-    CFE_TIME_SysTime_t TimeExpected = {8, 0};
+    CFE_TIME_SysTime_t TimeExpected = { 8, 0 };
 
     start = CFE_TIME_GetTime();
 
@@ -82,7 +82,7 @@ void TestWaitBehavior(void)
     UtAssert_UINT32_EQ(CFE_TIME_Compare(TimePassed, TimeExpected), CFE_TIME_A_LT_B);
 }
 
-void ESBehaviorestSetup(void)
+void ESBehaviorTestSetup(void)
 {
     UtTest_Add(TestRunCounter, NULL, NULL, "Test Run Counter");
     UtTest_Add(TestWaitBehavior, NULL, NULL, "Test Wait Behavior");

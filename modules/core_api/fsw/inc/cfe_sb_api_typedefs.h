@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -61,10 +61,7 @@
  *
  * \sa CFE_SB_ValueToMsgId()
  */
-#define CFE_SB_MSGID_WRAP_VALUE(val) \
-    {                                \
-        val                          \
-    }
+#define CFE_SB_MSGID_WRAP_VALUE(val) { val }
 
 /**
  * \brief Translation macro to convert to MsgId integer values from a literal
@@ -132,7 +129,7 @@
     0x00000001 /**< \brief Messages sent by the app that owns this pipe will not be sent to this pipe. */
 /**@}*/
 
-#define CFE_SB_DEFAULT_QOS ((CFE_SB_Qos_t) {0}) /**< \brief Default Qos macro */
+#define CFE_SB_DEFAULT_QOS ((CFE_SB_Qos_t) { 0 }) /**< \brief Default Qos macro */
 
 /*
 ** Type Definitions
@@ -144,6 +141,13 @@ typedef union CFE_SB_Msg
     CFE_MSG_Message_t Msg;        /**< \brief Base message type without enforced alignment */
     long long int     LongInt;    /**< \brief Align to support Long Integer */
     long double       LongDouble; /**< \brief Align to support Long Double */
+
+    /**
+     * \brief Allows access as opaque octet data
+     * This may be used in conjunction with the APIs that include routes:
+     * CFE_SB_TransmitBufferWithRoute(), CFE_SB_ReceiveBufferWithRoute()
+     */
+    uint8 RawData[sizeof(CFE_MSG_Message_t)];
 } CFE_SB_Buffer_t;
 
 #endif /* CFE_SB_API_TYPEDEFS_H */

@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -23,8 +23,8 @@
  *
  *  For CFE_ES this is only the function/command code definitions
  */
-#ifndef CFE_ES_MSGDEFS_H
-#define CFE_ES_MSGDEFS_H
+#ifndef DEFAULT_CFE_ES_MSGDEFS_H
+#define DEFAULT_CFE_ES_MSGDEFS_H
 
 #include "common_types.h"
 #include "cfe_mission_cfg.h"
@@ -83,16 +83,19 @@ typedef struct CFE_ES_StartAppCmd_Payload
 {
     char Application[CFE_MISSION_MAX_API_LEN];   /**< \brief Name of Application to be started */
     char AppEntryPoint[CFE_MISSION_MAX_API_LEN]; /**< \brief Symbolic name of Application's entry point */
-    char AppFileName[CFE_MISSION_MAX_PATH_LEN];  /**< \brief Full path and filename of Application's
-                                                    executable image */
 
-    CFE_ES_MemOffset_t StackSize; /**< \brief Desired stack size for the new application */
+    char AppFileName[CFE_MISSION_MAX_PATH_LEN]; /**< \brief Full path and filename of Application's
+                                                   executable image */
 
+    CFE_ES_MemOffset_t            StackSize;       /**< \brief Desired stack size for the new application */
     CFE_ES_ExceptionAction_Enum_t ExceptionAction; /**< \brief #CFE_ES_ExceptionAction_RESTART_APP=On exception,
                                                        restart Application,
                                                        #CFE_ES_ExceptionAction_PROC_RESTART=On exception,
                                                        perform a Processor Reset */
-    CFE_ES_TaskPriority_Atom_t Priority;           /**< \brief The new Applications runtime priority. */
+
+    uint8                      Padding1;    /** \brief Padding for alignment */
+    CFE_ES_TaskPriority_Atom_t Priority;    /**< \brief The new Applications runtime priority. */
+    uint8                      Padding2[4]; /** \brief Padding for 64-bit alignment */
 } CFE_ES_StartAppCmd_Payload_t;
 
 /**
@@ -188,8 +191,8 @@ typedef struct CFE_ES_StopPerfCmd_Payload
 **/
 typedef struct CFE_ES_SetPerfFilterMaskCmd_Payload
 {
-    uint32 FilterMaskNum; /**< \brief Index into array of Filter Masks */
-    uint32 FilterMask;    /**< \brief New Mask for specified entry in array of Filter Masks */
+    uint8 FilterMaskNum; /**< \brief Index into array of Filter Masks */
+    uint8 FilterMask;    /**< \brief New Mask for specified entry in array of Filter Masks */
 } CFE_ES_SetPerfFilterMaskCmd_Payload_t;
 
 /**
@@ -200,8 +203,8 @@ typedef struct CFE_ES_SetPerfFilterMaskCmd_Payload
 **/
 typedef struct CFE_ES_SetPerfTrigMaskCmd_Payload
 {
-    uint32 TriggerMaskNum; /**< \brief Index into array of Trigger Masks */
-    uint32 TriggerMask;    /**< \brief New Mask for specified entry in array of Trigger Masks */
+    uint8 TriggerMaskNum; /**< \brief Index into array of Trigger Masks */
+    uint8 TriggerMask;    /**< \brief New Mask for specified entry in array of Trigger Masks */
 } CFE_ES_SetPerfTrigMaskCmd_Payload_t;
 
 /**
@@ -234,9 +237,6 @@ typedef struct CFE_ES_DumpCDSRegistryCmd_Payload
 /* Telemetry Interface Data Formats */
 /************************************/
 
-/**********************************/
-/* Telemetry Message Data Formats */
-/**********************************/
 /**
 **  \cfeestlm Single Application Information Packet
 **/
@@ -250,8 +250,9 @@ typedef struct CFE_ES_OneAppTlm_Payload
 **/
 typedef struct CFE_ES_PoolStatsTlm_Payload
 {
-    CFE_ES_MemHandle_t PoolHandle;   /**< \cfetlmmnemonic \ES_POOLHANDLE
-                                          \brief Handle of memory pool whose stats are being telemetered */
+    CFE_ES_MemHandle_t    PoolHandle; /**< \cfetlmmnemonic \ES_POOLHANDLE
+                                           \brief Handle of memory pool whose stats are being telemetered */
+    uint8                 Padding[4];
     CFE_ES_MemPoolStats_t PoolStats; /**< \brief For more info, see #CFE_ES_MemPoolStats_t */
 } CFE_ES_PoolStatsTlm_Payload_t;
 
@@ -267,24 +268,24 @@ typedef struct CFE_ES_HousekeepingTlm_Payload
     uint8 CommandErrorCounter; /**< \cfetlmmnemonic \ES_CMDEC
                            \brief The ES Application Command Error Counter */
 
-    uint16 CFECoreChecksum;    /**< \cfetlmmnemonic \ES_CKSUM
-                                    \brief Checksum of cFE Core Code */
-    uint8 CFEMajorVersion;     /**< \cfetlmmnemonic \ES_CFEMAJORVER
-                                    \brief Major Version Number of cFE */
-    uint8 CFEMinorVersion;     /**< \cfetlmmnemonic \ES_CFEMINORVER
-                                    \brief Minor Version Number of cFE */
-    uint8 CFERevision;         /**< \cfetlmmnemonic \ES_CFEREVISION
-                                    \brief Sub-Minor Version Number of cFE */
-    uint8 CFEMissionRevision;  /**< \cfetlmmnemonic \ES_CFEMISSIONREV
-                                    \brief Mission Version Number of cFE */
-    uint8 OSALMajorVersion;    /**< \cfetlmmnemonic \ES_OSMAJORVER
-                                    \brief OS Abstraction Layer Major Version Number */
-    uint8 OSALMinorVersion;    /**< \cfetlmmnemonic \ES_OSMINORVER
-                                    \brief OS Abstraction Layer Minor Version Number */
-    uint8 OSALRevision;        /**< \cfetlmmnemonic \ES_OSREVISION
-                                    \brief OS Abstraction Layer Revision Number */
-    uint8 OSALMissionRevision; /**< \cfetlmmnemonic \ES_OSMISSIONREV
-                                    \brief OS Abstraction Layer MissionRevision Number */
+    uint16 CFECoreChecksum;     /**< \cfetlmmnemonic \ES_CKSUM
+                                     \brief Checksum of cFE Core Code */
+    uint8  CFEMajorVersion;     /**< \cfetlmmnemonic \ES_CFEMAJORVER
+                                     \brief Major Version Number of cFE */
+    uint8  CFEMinorVersion;     /**< \cfetlmmnemonic \ES_CFEMINORVER
+                                     \brief Minor Version Number of cFE */
+    uint8  CFERevision;         /**< \cfetlmmnemonic \ES_CFEREVISION
+                                     \brief Sub-Minor Version Number of cFE */
+    uint8  CFEMissionRevision;  /**< \cfetlmmnemonic \ES_CFEMISSIONREV
+                                     \brief Mission Version Number of cFE */
+    uint8  OSALMajorVersion;    /**< \cfetlmmnemonic \ES_OSMAJORVER
+                                     \brief OS Abstraction Layer Major Version Number */
+    uint8  OSALMinorVersion;    /**< \cfetlmmnemonic \ES_OSMINORVER
+                                     \brief OS Abstraction Layer Minor Version Number */
+    uint8  OSALRevision;        /**< \cfetlmmnemonic \ES_OSREVISION
+                                     \brief OS Abstraction Layer Revision Number */
+    uint8  OSALMissionRevision; /**< \cfetlmmnemonic \ES_OSMISSIONREV
+                                     \brief OS Abstraction Layer MissionRevision Number */
 
     uint8 PSPMajorVersion;    /**< \cfetlmmnemonic \ES_PSPMAJORVER
                                    \brief Platform Support Package Major Version Number */
@@ -299,9 +300,9 @@ typedef struct CFE_ES_HousekeepingTlm_Payload
                                              \brief Total number of bytes used in system log */
     CFE_ES_MemOffset_t SysLogSize;      /**< \cfetlmmnemonic \ES_SYSLOGSIZE
                                              \brief Total size of the system log */
-    uint32 SysLogEntries;               /**< \cfetlmmnemonic \ES_SYSLOGENTRIES
+    uint32             SysLogEntries;   /**< \cfetlmmnemonic \ES_SYSLOGENTRIES
                                              \brief Number of entries in the system log */
-    uint32 SysLogMode;                  /**< \cfetlmmnemonic \ES_SYSLOGMODE
+    uint32             SysLogMode;      /**< \cfetlmmnemonic \ES_SYSLOGMODE
                                              \brief Write/Overwrite Mode */
 
     uint32 ERLogIndex;   /**< \cfetlmmnemonic \ES_ERLOGINDEX
@@ -329,25 +330,25 @@ typedef struct CFE_ES_HousekeepingTlm_Payload
     uint32 BootSource;         /**< \cfetlmmnemonic \ES_BOOTSOURCE
                                     \brief Boot source ( as provided from BSP ) */
 
-    uint32 PerfState;                                        /**< \cfetlmmnemonic \ES_PERFSTATE
-                                                                  \brief Current state of Performance Analyzer */
-    uint32 PerfMode;                                         /**< \cfetlmmnemonic \ES_PERFMODE
+    uint32 PerfState;                                       /**< \cfetlmmnemonic \ES_PERFSTATE
+                                                                 \brief Current state of Performance Analyzer */
+    uint32 PerfMode;                                        /**< \cfetlmmnemonic \ES_PERFMODE
                                                                   \brief Current mode of Performance Analyzer */
-    uint32 PerfTriggerCount;                                 /**< \cfetlmmnemonic \ES_PERFTRIGCNT
-                                                                  \brief Number of Times Performance Analyzer has Triggered */
-    uint32 PerfFilterMask[CFE_MISSION_ES_PERF_MAX_IDS / 32]; /**< \cfetlmmnemonic \ES_PERFFLTRMASK
-                                                          \brief Current Setting of Performance Analyzer Filter Masks */
+    uint32 PerfTriggerCount;                                /**< \cfetlmmnemonic \ES_PERFTRIGCNT
+                                                                 \brief Number of Times Performance Analyzer has Triggered */
+    uint8  PerfFilterMask[CFE_MISSION_ES_PERF_MAX_IDS / 8]; /**< \cfetlmmnemonic \ES_PERFFLTRMASK
+                                                           \brief Current Setting of Performance Analyzer Filter Masks */
+    uint8
+           PerfTriggerMask[CFE_MISSION_ES_PERF_MAX_IDS / 8]; /**< \cfetlmmnemonic \ES_PERFTRIGMASK
+                                                           \brief Current Setting of Performance Analyzer Trigger Masks */
+    uint32 PerfDataStart;                                    /**< \cfetlmmnemonic \ES_PERFDATASTART
+                                                                  \brief Identifies First Stored Entry in Performance Analyzer Log */
+    uint32 PerfDataEnd;                                      /**< \cfetlmmnemonic \ES_PERFDATAEND
+                                                                  \brief Identifies Last Stored Entry in Performance Analyzer Log */
+    uint32 PerfDataCount;                                    /**< \cfetlmmnemonic \ES_PERFDATACNT
+                                                                  \brief Number of Entries Put Into the Performance Analyzer Log */
     uint32
-        PerfTriggerMask[CFE_MISSION_ES_PERF_MAX_IDS / 32]; /**< \cfetlmmnemonic \ES_PERFTRIGMASK
-                                                        \brief Current Setting of Performance Analyzer Trigger Masks */
-    uint32 PerfDataStart;                                  /**< \cfetlmmnemonic \ES_PERFDATASTART
-                                                                \brief Identifies First Stored Entry in Performance Analyzer Log */
-    uint32 PerfDataEnd;                                    /**< \cfetlmmnemonic \ES_PERFDATAEND
-                                                                \brief Identifies Last Stored Entry in Performance Analyzer Log */
-    uint32 PerfDataCount;                                  /**< \cfetlmmnemonic \ES_PERFDATACNT
-                                                                \brief Number of Entries Put Into the Performance Analyzer Log */
-    uint32
-        PerfDataToWrite;                 /**< \cfetlmmnemonic \ES_PERFDATA2WRITE
+                       PerfDataToWrite;  /**< \cfetlmmnemonic \ES_PERFDATA2WRITE
                                               \brief Number of Performance Analyzer Log Entries Left to be Written to Log Dump File */
     CFE_ES_MemOffset_t HeapBytesFree;    /**< \cfetlmmnemonic \ES_HEAPBYTESFREE
                                             \brief Number of free bytes remaining in the OS heap */

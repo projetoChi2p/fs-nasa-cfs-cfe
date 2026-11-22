@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -213,20 +213,6 @@
 **       verified.
 */
 #define CFE_PLATFORM_ES_SYSTEM_LOG_SIZE 3072
-
-/**
-**  \cfeescfg Define Number of entries in the ES Object table
-**
-**  \par Description:
-**       Defines the number of entries in the ES Object table. This table controls
-**       the core cFE startup.
-**
-**  \par Limits
-**       There is a lower limit of 15.  There are no restrictions on the upper limit
-**       however, the maximum object table size is system dependent and should be
-**       verified.
-*/
-#define CFE_PLATFORM_ES_OBJECT_TABLE_SIZE 30
 
 /**
 **  \cfeescfg Define Max Number of Generic Counters
@@ -1531,6 +1517,37 @@
 #define CFE_PLATFORM_TBL_VALID_PRID_2 (CFE_PLATFORM_TBL_U32FROM4CHARS('a', 'b', 'c', 'd'))
 #define CFE_PLATFORM_TBL_VALID_PRID_3 0
 #define CFE_PLATFORM_TBL_VALID_PRID_4 0
+
+/***************************************************************************/
+/*
+ *   CFE Task Affinity (CFE_TA) Application Private Config Definitions
+ */
+
+/**
+**  \cfeescfg Define TA Task Priority
+**
+**  \par Description:
+**       Defines the cFE_TA Task priority.
+**
+**  \par Limits
+**       Not Applicable
+*/
+#define CFE_PLATFORM_TA_START_TASK_PRIORITY 75
+
+/**
+**  \cfeescfg Define TA Task Stack Size
+**
+**  \par Description:
+**       Defines the cFE_TA Task Stack Size
+**
+**  \par Limits
+**       There is a lower limit of 2048 on this configuration parameter.  There
+**       are no restrictions on the upper limit however, the maximum stack size
+**       is system dependent and should be verified.  Most operating systems provide
+**       tools for measuring the amount of stack used by a task during operation. It
+**       is always a good idea to verify that no more than 1/2 of the stack is used.
+*/
+#define CFE_PLATFORM_TA_START_TASK_STACK_SIZE CFE_PLATFORM_ES_DEFAULT_STACK_SIZE
 
 /*************************************************************************/
 /*

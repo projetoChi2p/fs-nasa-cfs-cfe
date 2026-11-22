@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -167,11 +167,14 @@ int32 EVS_NotRegistered(EVS_AppData_t *AppDataPtr, CFE_ES_AppId_t CallerID)
         CFE_ES_GetAppName(AppName, CallerID, sizeof(AppName));
 
         /* Send the "not registered" event */
-        EVS_SendEvent(CFE_EVS_ERR_UNREGISTERED_EVS_APP, CFE_EVS_EventType_ERROR,
-                      "App %s not registered with Event Services. Unable to send event.", AppName);
+        EVS_SendEvent(CFE_EVS_ERR_UNREGISTERED_EVS_APP,
+                      CFE_EVS_EventType_ERROR,
+                      "App %s not registered with Event Services. Unable to send event.",
+                      AppName);
 
         /* Write the "not registered" info to the system log */
-        CFE_ES_WriteToSysLog("%s: App %s not registered with Event Services. Unable to send event.\n", __func__,
+        CFE_ES_WriteToSysLog("%s: App %s not registered with Event Services. Unable to send event.\n",
+                             __func__,
                              AppName);
     }
 
@@ -196,50 +199,9 @@ bool EVS_IsFiltered(EVS_AppData_t *AppDataPtr, uint16 EventID, CFE_EVS_EventType
         Filtered = true;
     }
     else
-        switch (EventType)
-        {
-            case CFE_EVS_EventType_DEBUG:
-
-                if ((AppDataPtr->EventTypesActiveFlag & CFE_EVS_DEBUG_BIT) == 0)
-                {
-                    /* Debug events are disabled for this application */
-                    Filtered = true;
-                }
-                break;
-
-            case CFE_EVS_EventType_INFORMATION:
-
-                if ((AppDataPtr->EventTypesActiveFlag & CFE_EVS_INFORMATION_BIT) == 0)
-                {
-                    /* Informational events are disabled for this application */
-                    Filtered = true;
-                }
-                break;
-
-            case CFE_EVS_EventType_ERROR:
-
-                if ((AppDataPtr->EventTypesActiveFlag & CFE_EVS_ERROR_BIT) == 0)
-                {
-                    /* Error events are disabled for this application */
-                    Filtered = true;
-                }
-                break;
-
-            case CFE_EVS_EventType_CRITICAL:
-
-                if ((AppDataPtr->EventTypesActiveFlag & CFE_EVS_CRITICAL_BIT) == 0)
-                {
-                    /* Critical events are disabled for this application */
-                    Filtered = true;
-                }
-                break;
-
-            default:
-
-                /* Invalid Event Type */
-                Filtered = true;
-                break;
-        }
+    {
+        Filtered = !CFE_EVS_GetTypeEnable(EventType);
+    }
 
     /* Is this type of event enabled for this application? */
     if (Filtered == false)
@@ -265,9 +227,11 @@ bool EVS_IsFiltered(EVS_AppData_t *AppDataPtr, uint16 EventID, CFE_EVS_EventType
                 {
                     CFE_ES_GetAppName(AppName, EVS_AppDataGetID(AppDataPtr), sizeof(AppName));
 
-                    EVS_SendEvent(CFE_EVS_FILTER_MAX_EID, CFE_EVS_EventType_INFORMATION,
+                    EVS_SendEvent(CFE_EVS_FILTER_MAX_EID,
+                                  CFE_EVS_EventType_INFORMATION,
                                   "Max filter count reached, AppName = %s, EventID = 0x%08x: Filter locked until reset",
-                                  AppName, (unsigned int)EventID);
+                                  AppName,
+                                  (unsigned int)EventID);
                 }
             }
         }
@@ -286,7 +250,7 @@ bool EVS_CheckAndIncrementSquelchTokens(EVS_AppData_t *AppDataPtr)
 {
     bool      NotSquelched     = true;
     bool      SendSquelchEvent = false;
-    OS_time_t CurrentTime      = {0};
+    OS_time_t CurrentTime      = { 0 };
     int64     DeltaTimeMs;
     int64     CreditCount;
     char      AppName[OS_MAX_API_NAME];
@@ -387,7 +351,9 @@ bool EVS_CheckAndIncrementSquelchTokens(EVS_AppData_t *AppDataPtr)
         if (SendSquelchEvent)
         {
             CFE_ES_GetAppName(AppName, EVS_AppDataGetID(AppDataPtr), sizeof(AppName));
-            EVS_SendEvent(CFE_EVS_SQUELCHED_ERR_EID, CFE_EVS_EventType_ERROR, "Events squelched, AppName = %s",
+            EVS_SendEvent(CFE_EVS_SQUELCHED_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Events squelched, AppName = %s",
                           AppName);
         }
     }
@@ -421,12 +387,45 @@ EVS_BinFilter_t *EVS_FindEventID(uint16 EventID, EVS_BinFilter_t *FilterArray)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-void EVS_EnableTypes(EVS_AppData_t *AppDataPtr, uint8 BitMask)
+void EVS_SetTypes(EVS_AppData_t *AppDataPtr, uint8 BitMask, bool State)
 {
-    uint8 EventTypeBits = (CFE_EVS_DEBUG_BIT | CFE_EVS_INFORMATION_BIT | CFE_EVS_ERROR_BIT | CFE_EVS_CRITICAL_BIT);
+    size_t  Index;
+    uint8_t EventBit;
 
-    /* Enable selected event type bits from bitmask */
-    AppDataPtr->EventTypesActiveFlag |= (BitMask & EventTypeBits);
+    EventBit = 1;
+    Index    = 0;
+
+    if (AppDataPtr != NULL)
+    {
+        while (EventBit <= BitMask && Index < sizeof(AppDataPtr->EventTypesActive))
+        {
+            if ((BitMask & EventBit) != 0)
+            {
+                AppDataPtr->EventTypesActive[Index] = State;
+            }
+            EventBit <<= 1;
+            ++Index;
+        }
+    }
+}
+
+uint8 EVS_EventArrayToBitMask(const EVS_AppData_t *AppDataPtr)
+{
+    uint8 BitMask = 0;
+
+    if (AppDataPtr != NULL)
+    {
+        for (size_t i = 0; i < sizeof(AppDataPtr->EventTypesActive); ++i)
+        {
+            if (AppDataPtr->EventTypesActive[i])
+            {
+                /*Set bit i of BitMask if index i in array is true*/
+                BitMask |= (1 << i);
+            }
+        }
+    }
+
+    return BitMask;
 }
 
 /*----------------------------------------------------------------
@@ -435,32 +434,24 @@ void EVS_EnableTypes(EVS_AppData_t *AppDataPtr, uint8 BitMask)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-void EVS_DisableTypes(EVS_AppData_t *AppDataPtr, uint8 BitMask)
-{
-    uint8 EventTypeBits = (CFE_EVS_DEBUG_BIT | CFE_EVS_INFORMATION_BIT | CFE_EVS_ERROR_BIT | CFE_EVS_CRITICAL_BIT);
-
-    /* Disable selected event type bits from bitmask */
-    AppDataPtr->EventTypesActiveFlag &= ~(BitMask & EventTypeBits);
-}
-
-/*----------------------------------------------------------------
- *
- * Application-scope internal function
- * See description in header file for argument/return detail
- *
- *-----------------------------------------------------------------*/
-void EVS_GenerateEventTelemetry(EVS_AppData_t *AppDataPtr, uint16 EventID, CFE_EVS_EventType_Enum_t EventType,
-                                const CFE_TIME_SysTime_t *TimeStamp, const char *MsgSpec, va_list ArgPtr)
+void EVS_GenerateEventTelemetry(EVS_AppData_t            *AppDataPtr,
+                                uint16                    EventID,
+                                CFE_EVS_EventType_Enum_t  EventType,
+                                const CFE_TIME_SysTime_t *TimeStamp,
+                                const char               *MsgSpec,
+                                va_list                   ArgPtr)
 {
     CFE_EVS_LongEventTlm_t  LongEventTlm;  /* The "long" flavor is always generated, as this is what is logged */
     CFE_EVS_ShortEventTlm_t ShortEventTlm; /* The "short" flavor is only generated if selected */
     int                     ExpandedLength;
+    bool                    IsTruncated;
 
     memset(&LongEventTlm, 0, sizeof(LongEventTlm));
     memset(&ShortEventTlm, 0, sizeof(ShortEventTlm));
 
     /* Initialize EVS event packets */
-    CFE_MSG_Init(CFE_MSG_PTR(LongEventTlm.TelemetryHeader), CFE_SB_ValueToMsgId(CFE_EVS_LONG_EVENT_MSG_MID),
+    CFE_MSG_Init(CFE_MSG_PTR(LongEventTlm.TelemetryHeader),
+                 CFE_SB_ValueToMsgId(CFE_EVS_LONG_EVENT_MSG_MID),
                  sizeof(LongEventTlm));
     LongEventTlm.Payload.PacketID.EventID   = EventID;
     LongEventTlm.Payload.PacketID.EventType = EventType;
@@ -478,11 +469,16 @@ void EVS_GenerateEventTelemetry(EVS_AppData_t *AppDataPtr, uint16 EventID, CFE_E
     {
         /* Mark character before zero terminator to indicate truncation */
         LongEventTlm.Payload.Message[sizeof(LongEventTlm.Payload.Message) - 2] = CFE_EVS_MSG_TRUNCATED;
-        CFE_EVS_Global.EVS_TlmPkt.Payload.MessageTruncCounter++;
+        IsTruncated                                                            = true;
+    }
+    else
+    {
+        IsTruncated = false;
     }
 
     /* Obtain task and system information */
-    CFE_ES_GetAppName((char *)LongEventTlm.Payload.PacketID.AppName, EVS_AppDataGetID(AppDataPtr),
+    CFE_ES_GetAppName((char *)LongEventTlm.Payload.PacketID.AppName,
+                      EVS_AppDataGetID(AppDataPtr),
                       sizeof(LongEventTlm.Payload.PacketID.AppName));
     LongEventTlm.Payload.PacketID.SpacecraftID = CFE_PSP_GetSpacecraftId();
     LongEventTlm.Payload.PacketID.ProcessorID  = CFE_PSP_GetProcessorId();
@@ -509,12 +505,16 @@ void EVS_GenerateEventTelemetry(EVS_AppData_t *AppDataPtr, uint16 EventID, CFE_E
          *
          * This goes out on a separate message ID.
          */
-        CFE_MSG_Init(CFE_MSG_PTR(ShortEventTlm.TelemetryHeader), CFE_SB_ValueToMsgId(CFE_EVS_SHORT_EVENT_MSG_MID),
+        CFE_MSG_Init(CFE_MSG_PTR(ShortEventTlm.TelemetryHeader),
+                     CFE_SB_ValueToMsgId(CFE_EVS_SHORT_EVENT_MSG_MID),
                      sizeof(ShortEventTlm));
         CFE_MSG_SetMsgTime(CFE_MSG_PTR(ShortEventTlm.TelemetryHeader), *TimeStamp);
         ShortEventTlm.Payload.PacketID = LongEventTlm.Payload.PacketID;
         CFE_SB_TransmitMsg(CFE_MSG_PTR(ShortEventTlm.TelemetryHeader), true);
     }
+
+    /* Serialize access to event log control variables */
+    OS_MutSemTake(CFE_EVS_Global.EVS_SharedDataMutexID);
 
     /* Increment message send counters (prevent rollover) */
     if (CFE_EVS_Global.EVS_TlmPkt.Payload.MessageSendCounter < CFE_EVS_MAX_EVENT_SEND_COUNT)
@@ -526,6 +526,13 @@ void EVS_GenerateEventTelemetry(EVS_AppData_t *AppDataPtr, uint16 EventID, CFE_E
     {
         AppDataPtr->EventCount++;
     }
+
+    if (IsTruncated)
+    {
+        CFE_EVS_Global.EVS_TlmPkt.Payload.MessageTruncCounter++;
+    }
+
+    OS_MutSemGive(CFE_EVS_Global.EVS_SharedDataMutexID);
 }
 
 /*----------------------------------------------------------------
@@ -540,16 +547,21 @@ void EVS_SendViaPorts(CFE_EVS_LongEventTlm_t *EVS_PktPtr)
 {
     char               PortMessage[CFE_EVS_MAX_PORT_MSG_LENGTH];
     char               TimeBuffer[CFE_TIME_PRINTED_STRING_SIZE];
-    CFE_TIME_SysTime_t PktTime = {0};
+    CFE_TIME_SysTime_t PktTime = { 0 };
 
     CFE_MSG_GetMsgTime(CFE_MSG_PTR(EVS_PktPtr->TelemetryHeader), &PktTime);
     CFE_TIME_Print(TimeBuffer, PktTime);
 
     /* SAD: No need to check snprintf return; CFE_EVS_MAX_PORT_MSG_LENGTH is sized to accommodate buffer limits */
-    snprintf(PortMessage, sizeof(PortMessage), "%s %u/%u/%s %u: %s", TimeBuffer,
+    snprintf(PortMessage,
+             sizeof(PortMessage),
+             "%s %u/%u/%s %u: %s",
+             TimeBuffer,
              (unsigned int)EVS_PktPtr->Payload.PacketID.SpacecraftID,
-             (unsigned int)EVS_PktPtr->Payload.PacketID.ProcessorID, EVS_PktPtr->Payload.PacketID.AppName,
-             (unsigned int)EVS_PktPtr->Payload.PacketID.EventID, EVS_PktPtr->Payload.Message);
+             (unsigned int)EVS_PktPtr->Payload.PacketID.ProcessorID,
+             EVS_PktPtr->Payload.PacketID.AppName,
+             (unsigned int)EVS_PktPtr->Payload.PacketID.EventID,
+             EVS_PktPtr->Payload.Message);
 
     if (CFE_EVS_Global.EVS_TlmPkt.Payload.OutputPort & CFE_EVS_PORT1_BIT)
     {
@@ -596,7 +608,7 @@ int32 EVS_SendEvent(uint16 EventID, CFE_EVS_EventType_Enum_t EventType, const ch
 {
     CFE_TIME_SysTime_t Time;
     va_list            Ptr;
-    EVS_AppData_t *    AppDataPtr;
+    EVS_AppData_t     *AppDataPtr;
 
     /*
      * Must check that EVS_AppID is valid, which can happen if this is called
@@ -607,8 +619,8 @@ int32 EVS_SendEvent(uint16 EventID, CFE_EVS_EventType_Enum_t EventType, const ch
     /* Unlikely, but possible that an EVS event filter was added by command */
     /* Note that we do not squelch events coming from EVS to prevent event recursion,
      * and EVS is assumed to be "well-behaved" */
-    if (EVS_AppDataIsMatch(AppDataPtr, CFE_EVS_Global.EVS_AppID) &&
-        EVS_IsFiltered(AppDataPtr, EventID, EventType) == false)
+    if (EVS_AppDataIsMatch(AppDataPtr, CFE_EVS_Global.EVS_AppID)
+        && EVS_IsFiltered(AppDataPtr, EventID, EventType) == false)
     {
         /* Get current spacecraft time */
         Time = CFE_TIME_GetTime();
@@ -620,4 +632,19 @@ int32 EVS_SendEvent(uint16 EventID, CFE_EVS_EventType_Enum_t EventType, const ch
     }
 
     return CFE_SUCCESS;
+}
+
+bool EVS_IsInvalidBitMask(uint32 BitMask, uint16 CommandCode)
+{
+    if ((BitMask) == 0x0 || (BitMask) > CFE_EVS_ALL_EVENT_TYPES_MASK)
+    {
+        EVS_SendEvent(CFE_EVS_ERR_INVALID_BITMASK_EID,
+                      CFE_EVS_EventType_ERROR,
+                      "Bit Mask = 0x%08x out of range: CC = %u",
+                      (unsigned int)BitMask,
+                      (unsigned int)CommandCode);
+        return true;
+    }
+
+    return false;
 }

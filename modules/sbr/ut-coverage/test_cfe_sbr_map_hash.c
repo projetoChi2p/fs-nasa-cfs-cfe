@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -76,7 +76,8 @@ void Test_SBR_Map_Hash(void)
     if (CFE_PLATFORM_SB_HIGHEST_VALID_MSGID > CFE_SBR_UT_LIMIT_HIGHEST_MSGID)
     {
         msgid_limit = CFE_SBR_UT_LIMIT_HIGHEST_MSGID;
-        UtPrintf("Limiting msgid ut loops to 0x%08X of 0x%08X", (unsigned int)msgid_limit,
+        UtPrintf("Limiting msgid ut loops to 0x%08X of 0x%08X",
+                 (unsigned int)msgid_limit,
                  (unsigned int)CFE_PLATFORM_SB_HIGHEST_VALID_MSGID);
     }
     else

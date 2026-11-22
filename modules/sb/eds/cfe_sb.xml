@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 
-   NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+   NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
 
-   Copyright (c) 2020 United States Government as represented by the
+   Copyright (c) 2023 United States Government as represented by the
    Administrator of the National Aeronautics and Space Administration.
    All Rights Reserved.
 
@@ -187,6 +187,11 @@
           <Entry name="GetPipeIdByNameErrorCounter" type="BASE_TYPES/uint8" shortDescription="Count of errors in get pipe id by name API">
             <LongDescription>
               \cfetlmmnemonic  \SB_GETPIPEIDBYNAMEEC
+            </LongDescription>
+          </Entry>
+          <Entry name="DeletePipeErrorCounter" type="BASE_TYPES/uint8" shortDescription="Count of errors in delete pipe API">
+            <LongDescription>
+              \cfetlmmnemonic  \SB_DELPIPEEC
             </LongDescription>
           </Entry>
           <Entry name="PipeOverflowErrorCounter" type="BASE_TYPES/uint16" shortDescription="Count of pipe overflow errors">
@@ -398,7 +403,7 @@
 
       <ArrayDataType name="SubEntriesSet" dataTypeRef="SubEntries">
         <DimensionList>
-          <Dimension size="${CFE_SB/SUB_ENTRIES_PER_PKT}" />
+          <Dimension size="${CFE_MISSION/SB_SUB_ENTRIES_PER_PKT}" />
         </DimensionList>
       </ArrayDataType>
 

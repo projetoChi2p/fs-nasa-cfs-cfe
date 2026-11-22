@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -16,27 +16,27 @@
  * limitations under the License.
  ************************************************************************/
 
- /**
+/**
  * @file
  *
  * This header file contains the mission configuration parameters and
  * typedefs with mission scope.
- * 
+ *
  * This provides values for configurable items that affect
  * the interface(s) of this module.  This includes the CMD/TLM message
  * interface, tables definitions, and any other data products that
  * serve to exchange information with other entities.
- * 
+ *
  * @note It is no longer necessary to provide this file directly in the defs
- * directory, but if present, this file is still supported/usable for backward 
+ * directory, but if present, this file is still supported/usable for backward
  * compatibility.  To use this file, is should be called "cfe_mission_cfg.h".
- * 
+ *
  * Going forward, more fine-grained (module/purposes-specific) header files are
  * included with each submodule.  These may be overridden as necessary, but only
  * if a definition within that file needs to be changed from the default.  This
- * approach will reduce the amount of duplicate/cloned definitions and better 
+ * approach will reduce the amount of duplicate/cloned definitions and better
  * support alternative build configurations in the future.
- * 
+ *
  * Note that if this file is present, the fine-grained header files noted above
  * will _not_ be used.
  */
@@ -312,7 +312,6 @@
 
 #define CFE_FS_FILE_CONTENT_ID 0x63464531 /**< \brief Magic Number for cFE compliant files (= 'cFE1') */
 
-
 /******************************************************************************
  *   CFE Software Bus (CFE_SB) Application Public Definitions
  *
@@ -354,7 +353,7 @@
 **       to exceed the max length.
 **
 */
-#define CFE_MISSION_SB_MAX_PIPES 64
+#define CFE_MISSION_SB_MAX_PIPES 32
 
 /******************************************************************************
  *   CFE Table Services (CFE_TBL) Application Public Definitions
@@ -400,7 +399,6 @@
 **       any possible neighboring fields without implicit padding.
 */
 #define CFE_MISSION_TBL_MAX_FULL_NAME_LEN (CFE_MISSION_TBL_MAX_NAME_LENGTH + CFE_MISSION_MAX_API_LEN + 4)
-
 
 /******************************************************************************
  *   CFE Time Services (CFE_TIME) Application Public Definitions

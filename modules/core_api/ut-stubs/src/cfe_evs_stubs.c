@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -36,13 +36,13 @@ void UT_DefaultHandler_CFE_EVS_SendTimedEvent(void *, UT_EntryKey_t, const UT_St
  * Generated stub function for CFE_EVS_Register()
  * ----------------------------------------------------
  */
-CFE_Status_t CFE_EVS_Register(const void *Filters, uint16 NumEventFilters, uint16 FilterScheme)
+CFE_Status_t CFE_EVS_Register(const void *Filters, uint16 NumEventFilters, CFE_EVS_EventFilter_Enum_t FilterScheme)
 {
     UT_GenStub_SetupReturnBuffer(CFE_EVS_Register, CFE_Status_t);
 
     UT_GenStub_AddParam(CFE_EVS_Register, const void *, Filters);
     UT_GenStub_AddParam(CFE_EVS_Register, uint16, NumEventFilters);
-    UT_GenStub_AddParam(CFE_EVS_Register, uint16, FilterScheme);
+    UT_GenStub_AddParam(CFE_EVS_Register, CFE_EVS_EventFilter_Enum_t, FilterScheme);
 
     UT_GenStub_Execute(CFE_EVS_Register, Basic, NULL);
 
@@ -106,8 +106,11 @@ CFE_Status_t CFE_EVS_SendEvent(uint16 EventID, CFE_EVS_EventType_Enum_t EventTyp
  * Generated stub function for CFE_EVS_SendEventWithAppID()
  * ----------------------------------------------------
  */
-CFE_Status_t CFE_EVS_SendEventWithAppID(uint16 EventID, CFE_EVS_EventType_Enum_t EventType, CFE_ES_AppId_t AppID,
-                                        const char *Spec, ...)
+CFE_Status_t CFE_EVS_SendEventWithAppID(uint16                   EventID,
+                                        CFE_EVS_EventType_Enum_t EventType,
+                                        CFE_ES_AppId_t           AppID,
+                                        const char              *Spec,
+                                        ...)
 {
     va_list UtStub_ArgList;
 
@@ -130,8 +133,11 @@ CFE_Status_t CFE_EVS_SendEventWithAppID(uint16 EventID, CFE_EVS_EventType_Enum_t
  * Generated stub function for CFE_EVS_SendTimedEvent()
  * ----------------------------------------------------
  */
-CFE_Status_t CFE_EVS_SendTimedEvent(CFE_TIME_SysTime_t Time, uint16 EventID, CFE_EVS_EventType_Enum_t EventType,
-                                    const char *Spec, ...)
+CFE_Status_t CFE_EVS_SendTimedEvent(CFE_TIME_SysTime_t       Time,
+                                    uint16                   EventID,
+                                    CFE_EVS_EventType_Enum_t EventType,
+                                    const char              *Spec,
+                                    ...)
 {
     va_list UtStub_ArgList;
 

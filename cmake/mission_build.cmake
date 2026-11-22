@@ -16,13 +16,22 @@
 #
 ##################################################################
 
+# define a custom property to track CFS app functional test scripts
+# users should not typically manipulate this directly
+define_property(GLOBAL PROPERTY CFS_APP_TESTS
+    BRIEF_DOCS
+        "A set of CFS application test scripts"
+    FULL_DOCS
+        "This is a list of app test scripts for the entire CFS project"
+)
+
 
 ##################################################################
 #
 # FUNCTION: initialize_globals
 #
 # Set up global mission configuration variables.
-# In the top level mode (this file)t reads extracts  state info from
+# In the top level mode (this file) reads and extracts state info from
 # configuration files within the project source tree (the _defs directory)
 #
 function(initialize_globals)
@@ -170,12 +179,12 @@ endfunction(generate_build_version_templates)
 #
 function(setup_global_topicids)
 
-  if (CFE_EDS_ENABLED_BUILD)
+  if (CFE_EDS_ENABLED)
 
     # In an EDS build, the topic IDs always come from EDS
     set(MISSION_GLOBAL_TOPICID_HEADERFILE "cfe_mission_eds_designparameters.h")
 
-  else(CFE_EDS_ENABLED_BUILD)
+  else(CFE_EDS_ENABLED)
 
     # Check for the presence of a mission-wide/global topic ID file
     # This uses cfe_locate_implementation_file() as this returns whether or not it found one
@@ -203,7 +212,7 @@ function(setup_global_topicids)
 
     endif(MISSION_GLOBAL_TOPICID_HEADERFILE)
 
-  endif(CFE_EDS_ENABLED_BUILD)
+  endif(CFE_EDS_ENABLED)
 
   # Finally, export a CFGFILE_SRC variable for each of the deps
   # This should make each respective "mission_build" create a wrapper
@@ -279,6 +288,29 @@ function(export_variable_cache USER_VARLIST)
   file(WRITE "${CMAKE_BINARY_DIR}/mission_vars.cache" "${MISSION_VARCACHE}")
 
 endfunction(export_variable_cache)
+
+
+##################################################################
+#
+# FUNCTION: export_cfs_app_tests
+#
+function(export_cfs_app_tests)
+  set(TEST_DEP_LIST)
+  get_property(CFS_GLOBAL_TEST_LIST GLOBAL PROPERTY CFS_APP_TESTS)
+  foreach (TEST_FILE ${CFS_GLOBAL_TEST_LIST})
+    get_filename_component(TEST_NAME ${TEST_FILE} NAME)
+    get_filename_component(TEST_REALPATH ${TEST_FILE} REALPATH)
+    list(APPEND TEST_DEP_LIST 
+      "${TEST_NAME}: ${TEST_REALPATH}\n"
+      "ALL_CFS_APP_TESTS += ${TEST_NAME}\n\n"
+    )
+  endforeach ()
+  file(WRITE ${MISSION_BINARY_DIR}/cfs_app_tests.mk
+    "# Generated list of CFS application test scripts\n\n"
+    ${TEST_DEP_LIST} 
+  )
+endfunction(export_cfs_app_tests)
+
 
 ##################################################################
 #
@@ -497,6 +529,22 @@ function(prepare)
   # Set up the global topicid header file, if present
   setup_global_topicids()
 
+  # Add an interface library for the CFS core_api, similar to the one that is defined
+  # in the arch-specific build.  This includes all of the public header files.
+  add_library(core_api INTERFACE)
+  target_include_directories(core_api INTERFACE
+    ${MISSION_BINARY_DIR}/inc
+    ${core_api_MISSION_DIR}/fsw/inc
+    ${es_MISSION_DIR}/fsw/inc
+    ${evs_MISSION_DIR}/fsw/inc
+    ${fs_MISSION_DIR}/fsw/inc
+    ${sb_MISSION_DIR}/fsw/inc
+    ${tbl_MISSION_DIR}/fsw/inc
+    ${time_MISSION_DIR}/fsw/inc
+    ${osal_MISSION_DIR}/src/os/inc
+    ${psp_MISSION_DIR}/fsw/inc
+  )
+
   # Pull in any application-specific mission-scope configuration
   # This may include user configuration files such as cfe_mission_cfg.h,
   # msgid definitions, or any other configuration/preparation that needs to
@@ -515,11 +563,9 @@ function(prepare)
   # Generate the tools for the native (host) arch
   # Add all public include dirs for core components to include path for tools
   include_directories(
-    ${MISSION_BINARY_DIR}/inc
-    ${core_api_MISSION_DIR}/fsw/inc
-    ${osal_MISSION_DIR}/src/os/inc
-    ${psp_MISSION_DIR}/fsw/inc
+    $<TARGET_PROPERTY:core_api,INTERFACE_INCLUDE_DIRECTORIES>
   )
+
   add_subdirectory(${MISSION_SOURCE_DIR}/tools tools)
 
   # Add a dependency on the table generator tool as this is required for table builds
@@ -532,6 +578,7 @@ function(prepare)
   # Prepare the table makefile - Ensure the list of tables is initially empty
   file(REMOVE_RECURSE "${MISSION_BINARY_DIR}/tables")
   file(MAKE_DIRECTORY "${MISSION_BINARY_DIR}/tables")
+  file(MAKE_DIRECTORY "${MISSION_BINARY_DIR}/tables/staging")
   file(WRITE "${MISSION_BINARY_DIR}/tables/Makefile"
     "MISSION_BINARY_DIR := ${MISSION_BINARY_DIR}\n"
     "TABLE_BINARY_DIR := ${MISSION_BINARY_DIR}/tables\n"
@@ -547,9 +594,7 @@ function(prepare)
   add_dependencies(mission-prebuild mission-version)
 
   # Install the functional test code into the host directory
-  if (IS_DIRECTORY ${MISSION_DEFS}/functional-test AND DEFINED FT_INSTALL_SUBDIR)
-    install(DIRECTORY ${MISSION_DEFS}/functional-test/ DESTINATION ${FT_INSTALL_SUBDIR})
-  endif()
+  export_cfs_app_tests()
 
   # Export the important state variables collected during this function.
   # This is done last such that everything should have its correct value
@@ -605,7 +650,7 @@ function(process_arch TARGETSYSTEM)
         -DCMAKE_INSTALL_PREFIX=${CMAKE_INSTALL_PREFIX}
         -DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}
         -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=${CMAKE_EXPORT_COMPILE_COMMANDS}
-        -DCFE_EDS_ENABLED_BUILD:BOOL=${CFE_EDS_ENABLED_BUILD}
+        -DCFE_EDS_ENABLED:BOOL=${CFE_EDS_ENABLED}
         ${SELECTED_TOOLCHAIN_FILE}
         ${CFE_SOURCE_DIR}
     WORKING_DIRECTORY
@@ -655,3 +700,16 @@ function(process_arch TARGETSYSTEM)
   add_dependencies(mission-cfetables ${TARGETSYSTEM}-cfetables)
 
 endfunction(process_arch TARGETSYSTEM)
+
+##################################################################
+#
+# FUNCTION: add_cfe_app_test
+#
+#
+function(add_cfe_app_test)
+
+  get_property(CFS_GLOBAL_TEST_LIST GLOBAL PROPERTY CFS_APP_TESTS)
+  list(APPEND CFS_GLOBAL_TEST_LIST ${ARGN})
+  set_property(GLOBAL PROPERTY CFS_APP_TESTS ${CFS_GLOBAL_TEST_LIST})
+
+endfunction(add_cfe_app_test)

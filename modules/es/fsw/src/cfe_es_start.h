@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -51,34 +51,6 @@
 #define CFE_ES_BIN_SEM       0x03
 #define CFE_ES_FUNCTION_CALL 0x04
 #define CFE_ES_MUTEX_SEM     0x05
-
-/*
-** Type Definitions
-*/
-
-typedef int32 (*CFE_ES_EarlyInitFuncPtr_t)(void); /**< \brief Req'd prototype of Early Init Functions */
-
-typedef union
-{
-    CFE_ES_EarlyInitFuncPtr_t FunctionPtr;
-    CFE_ES_TaskEntryFuncPtr_t MainTaskPtr;
-    void *                    VoidPtr;
-} CFE_ES_FuncPtrUnion_t;
-
-typedef struct
-{
-    uint32                ObjectType;                  /* The type of object being created */
-    char                  ObjectName[OS_MAX_API_NAME]; /* task or OS object name */
-    CFE_ES_FuncPtrUnion_t FuncPtrUnion;                /* task or function reference */
-    uint32                ObjectPriority;              /* object priority */
-    size_t                ObjectSize;                  /* size used for stack, queue size, etc. */
-    uint32                ObjectFlags;                 /* extra flags to pass */
-} CFE_ES_ObjectTable_t;
-
-/*
-** Exported data
-*/
-extern CFE_ES_ObjectTable_t CFE_ES_ObjectTable[CFE_PLATFORM_ES_OBJECT_TABLE_SIZE]; /* es object table */
 
 /*
  * Name: CFE_ES_CreateObjects

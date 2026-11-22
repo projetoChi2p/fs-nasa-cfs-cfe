@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -78,8 +78,6 @@
 #define CFE_SB_INCREMENT_TLM    1
 
 #define CFE_SB_MAIN_LOOP_ERR_DLY             1000
-#define CFE_SB_CMD_PIPE_DEPTH                32
-#define CFE_SB_CMD_PIPE_NAME                 "SB_CMD_PIPE"
 #define CFE_SB_MAX_CFG_FILE_EVENTS_TO_FILTER 8
 
 #define CFE_SB_PIPE_OVERFLOW (-1)
@@ -440,8 +438,11 @@ int32 CFE_SB_DeletePipeFull(CFE_SB_PipeId_t PipeId, CFE_ES_AppId_t AppId);
  *
  * \return Execution status, see \ref CFEReturnCodes
  */
-int32 CFE_SB_SubscribeFull(CFE_SB_MsgId_t MsgId, CFE_SB_PipeId_t PipeId, CFE_SB_Qos_t Quality, uint16 MsgLim,
-                           uint8 Scope);
+int32 CFE_SB_SubscribeFull(CFE_SB_MsgId_t  MsgId,
+                           CFE_SB_PipeId_t PipeId,
+                           CFE_SB_Qos_t    Quality,
+                           uint16          MsgLim,
+                           uint8           Scope);
 
 /*---------------------------------------------------------------------------------------*/
 /**
@@ -765,8 +766,10 @@ size_t CFE_SB_MsgHdrSize(const CFE_MSG_Message_t *MsgPtr);
  * \param[in]    MaxPipes   Number of entries in PipeSet
  * \param[in]    RefMemPtr  User-supplied Opaque object pointer for event logging
  */
-void CFE_SB_MessageTxn_Init(CFE_SB_MessageTxn_State_t *TxnPtr, CFE_SB_PipeSetEntry_t *PipeSet, uint16 MaxPipes,
-                            const void *RefMemPtr);
+void CFE_SB_MessageTxn_Init(CFE_SB_MessageTxn_State_t *TxnPtr,
+                            CFE_SB_PipeSetEntry_t     *PipeSet,
+                            uint16                     MaxPipes,
+                            const void                *RefMemPtr);
 
 /*---------------------------------------------------------------------------------------*/
 /**
@@ -956,9 +959,14 @@ int32 CFE_SB_MessageTxn_GetOsTimeout(const CFE_SB_MessageTxn_State_t *TxnPtr);
  * \param[out]   EventType  Buffer to store event type
  * \param[out]   ReqBit     Buffer to store request/loop detect bit
  */
-void CFE_SB_MessageTxn_GetEventDetails(const CFE_SB_MessageTxn_State_t *TxnPtr, const CFE_SB_PipeSetEntry_t *ContextPtr,
-                                       uint16 EventId, CFE_ES_TaskId_t TskId, char *EvtMsg, size_t EvtMsgSize,
-                                       CFE_EVS_EventType_Enum_t *EventType, int32 *ReqBit);
+void CFE_SB_MessageTxn_GetEventDetails(const CFE_SB_MessageTxn_State_t *TxnPtr,
+                                       const CFE_SB_PipeSetEntry_t     *ContextPtr,
+                                       uint16                           EventId,
+                                       CFE_ES_TaskId_t                  TskId,
+                                       char                            *EvtMsg,
+                                       size_t                           EvtMsgSize,
+                                       CFE_EVS_EventType_Enum_t        *EventType,
+                                       int32                           *ReqBit);
 
 /*---------------------------------------------------------------------------------------*/
 /**
@@ -978,7 +986,8 @@ void CFE_SB_MessageTxn_GetEventDetails(const CFE_SB_MessageTxn_State_t *TxnPtr, 
  * \retval  false  if this was informational (event is benign, e.g. no subscribers)
  */
 bool CFE_SB_MessageTxn_ReportSingleEvent(const CFE_SB_MessageTxn_State_t *TxnPtr,
-                                         const CFE_SB_PipeSetEntry_t *ContextPtr, uint16 EventId);
+                                         const CFE_SB_PipeSetEntry_t     *ContextPtr,
+                                         uint16                           EventId);
 
 /*---------------------------------------------------------------------------------------*/
 /**
@@ -1002,8 +1011,9 @@ void CFE_SB_MessageTxn_ReportEvents(const CFE_SB_MessageTxn_State_t *TxnPtr);
  * \param[inout] TxnPtr      Transaction object, passed through to handler
  * \param[inout] Arg         Opaque argument to pass to handler
  */
-void CFE_SB_MessageTxn_ProcessPipes(CFE_SB_MessageTxn_PipeHandler_t HandlerFunc, CFE_SB_MessageTxn_State_t *TxnPtr,
-                                    void *Arg);
+void CFE_SB_MessageTxn_ProcessPipes(CFE_SB_MessageTxn_PipeHandler_t HandlerFunc,
+                                    CFE_SB_MessageTxn_State_t      *TxnPtr,
+                                    void                           *Arg);
 
 /*
  * Receive Transaction implementation/helper functions
@@ -1462,6 +1472,24 @@ static inline bool CFE_SB_PipeDescIsMatch(const CFE_SB_PipeD_t *PipeDscPtr, CFE_
  */
 bool CFE_SB_CheckPipeDescSlotUsed(CFE_ResourceId_t CheckId);
 
+/*---------------------------------------------------------------------------------------*/
+/**
+ * @brief Internal version of CFE_SB_GetPipeName with deffered event reporting
+ *
+ * Get the pipe name for a given id.
+ *
+ * @returns CFE_SB_PipeName_State_t to pass necessary variables to CFE_SB_GetPipeName.
+ * Contains State variable for deffered event reporting.
+ *
+ * \param[in] PipeId        The PipeId for that name.
+ *
+ * \param[out] PipeNameBuf  The buffer to receive the pipe name @nonnull.
+ *
+ * \param[in] PipeNameSize  The size (in chars) of the PipeName buffer @nonzero.
+ *
+ */
+CFE_Status_t CFE_SB_GetPipeNamePriv(CFE_SB_PipeId_t PipeId, char *PipeNameBuf, size_t PipeNameSize);
+
 /*
  * Helper functions for background file write requests (callbacks)
  */
@@ -1482,8 +1510,27 @@ bool CFE_SB_WriteMsgMapInfoDataGetter(void *Meta, uint32 RecordNum, void **Buffe
 void CFE_SB_CollectRouteInfo(CFE_SBR_RouteId_t RouteId, void *ArgPtr);
 bool CFE_SB_WriteRouteInfoDataGetter(void *Meta, uint32 RecordNum, void **Buffer, size_t *BufSize);
 bool CFE_SB_WritePipeInfoDataGetter(void *Meta, uint32 RecordNum, void **Buffer, size_t *BufSize);
-void CFE_SB_BackgroundFileEventHandler(void *Meta, CFE_FS_FileWriteEvent_t Event, int32 Status, uint32 RecordNum,
-                                       size_t BlockSize, size_t Position);
+void CFE_SB_BackgroundFileEventHandler(void                   *Meta,
+                                       CFE_FS_FileWriteEvent_t Event,
+                                       int32                   Status,
+                                       uint32                  RecordNum,
+                                       size_t                  BlockSize,
+                                       size_t                  Position);
+
+/*---------------------------------------------------------------------------------------
+**
+** \brief Local function that increments the subscription counters based on the Status
+**        of the subscribe function to that point
+*/
+void CFE_SB_IncrementSubscribeCounters(uint16 EventID);
+
+/*---------------------------------------------------------------------------------------
+**
+** \brief Local function that issues event for the subscribe function. The delay is to
+**        allow the lock on SB resource to be released, a lock that CFE_EVS_SendEvent-type
+**        functions need
+*/
+void CFE_SB_IssueSubscribeEvents(uint16 PendingEventID, CFE_SB_PipeId_t PipeId, CFE_SB_MsgId_t MsgId, uint16 Scope);
 
 /*
  * External variables private to the software bus module

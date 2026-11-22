@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -147,7 +147,7 @@ typedef struct CFE_TBL_FileDef
 */
 
 #define CFE_TBL_FILEDEF(ObjName, TblName, Desc, Filename) \
-    CFE_TBL_FileDef_t CFE_TBL_FileDef = {#ObjName "\0", #TblName "\0", #Desc "\0", #Filename "\0", sizeof(ObjName)};
+    CFE_TBL_FileDef_t CFE_TBL_FileDef = { #ObjName "\0", #TblName "\0", #Desc "\0", #Filename "\0", sizeof(ObjName) };
 
 /*************************************************************************/
 

@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -144,7 +144,7 @@ typedef enum CFE_ES_CrcType_Enum
  */
 typedef union CFE_ES_PoolAlign
 {
-    void *Ptr; /**< \brief Aligned pointer */
+    void         *Ptr; /**< \brief Aligned pointer */
     /* note -- native types (int/double) are intentional here */
     long long int LongInt;    /**< \brief Aligned Long Integer */
     long double   LongDouble; /**< \brief Aligned Long Double */

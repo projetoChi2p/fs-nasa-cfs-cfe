@@ -50,14 +50,38 @@ configure_file(${CFE_SOURCE_DIR}/cmake/cfe_generated_file.h.in ${CMAKE_CURRENT_B
 
 # Generate lists of modules that will be statically linked into this CFE core target
 set(GENERATED_ENTRIES_CORE_MODULES)
+set(GENERATED_ENTRIES_CORE_OBJTAB)
+set(GENERATED_ENTRIES_CORE_EXTERNS)
 foreach(DEP core_api ${MISSION_CORE_MODULES})
     list(APPEND GENERATED_ENTRIES_CORE_MODULES "{ \"${DEP}\" },\n")
+    get_target_property(MODULE_SOURCES ${DEP} SOURCES)
+    foreach(SRC ${MODULE_SOURCES})
+        string(REGEX MATCH "_objtab\.c.?.?$" HAS_OBJTAB ${SRC})
+        if (HAS_OBJTAB)
+            string(TOUPPER "CFE_${DEP}" ENTRY_NAME)
+            list(APPEND GENERATED_ENTRIES_CORE_EXTERNS 
+                "extern Target_ObjectTable_t ${ENTRY_NAME}_ModuleEntry\;\n" 
+            )
+            list(APPEND GENERATED_ENTRIES_CORE_OBJTAB 
+                "&${ENTRY_NAME}_ModuleEntry,\n" 
+            )
+            break()
+        endif()
+    endforeach()
 endforeach()
 
 set(GENERATED_ENTRIES_STATIC_APPS)
 foreach(DEP ${${TGTNAME}_STATIC_APPLIST})
     list(APPEND GENERATED_ENTRIES_STATIC_APPS "{ \"${DEP}\" },\n")
 endforeach()
+
+string(CONCAT GENERATED_FILE_HEADER
+    "/* This file is auto-generated from CMake build system.  Do not manually edit! */\n"
+    "#include \"target_config.h\"\n"
+    "#include \"target_objtab.h\"\n" # for Target_ObjectTable_t
+    "\n"
+    ${GENERATED_ENTRIES_CORE_EXTERNS}
+)
 
 string(CONCAT GENERATED_FILE_CONTENT
     "CFE_ConfigName_t CFE_CORE_MODULE_LIST[] = {\n"
@@ -67,6 +91,10 @@ string(CONCAT GENERATED_FILE_CONTENT
     "CFE_ConfigName_t CFE_STATIC_APP_LIST[] = {\n"
     ${GENERATED_ENTRIES_STATIC_APPS}
     "{ NULL } /* End of list */\n"
+    "};\n"
+    "const Target_ObjectTable_t * const CFE_CORE_MODULE_OBJTAB[] = {\n"
+    ${GENERATED_ENTRIES_CORE_OBJTAB}
+    "NULL /* End of list */\n"
     "};\n"
 )
 
@@ -113,6 +141,18 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/cfe_module_version_table.c
         ${MISSION_BINARY_DIR}/src/cfe_module_version_table.c
 )
 
+# Only locate and compile the TA configuration if TA is appended to Core Modules
+if ("ta" IN_LIST MISSION_CORE_MODULES)
+    cfe_locate_implementation_file(CFE_TA_AFFINITY_TABLE
+        "cfe_ta_cpuaffinity.c"
+        PREFIX "${BUILD_CONFIG}"
+        FALLBACK_FILE "${CFE_SOURCE_DIR}/modules/ta/examples/sample_cfe_ta_cpuaffinity.c"
+    )
+else()
+    # If TA is disabled, set this to empty so the executable doesn't try to compile anything
+    set(CFE_TA_AFFINITY_TABLE "")
+endif()
+
 # Target for the final executable
 add_executable(core-${TGTNAME}
     ${MISSION_BINARY_DIR}/src/cfe_mission_strings.c
@@ -122,6 +162,7 @@ add_executable(core-${TGTNAME}
     ${CMAKE_CURRENT_BINARY_DIR}/cfe_static_symbol_list.c
     ${CMAKE_CURRENT_BINARY_DIR}/cfe_static_module_list.c
     src/target_config.c
+    ${CFE_TA_AFFINITY_TABLE}
 )
 
 target_compile_definitions(core-${TGTNAME} PRIVATE
@@ -131,6 +172,13 @@ target_compile_definitions(core-${TGTNAME} PRIVATE
     CFE_SPACECRAFT_ID_VALUE=${SPACECRAFT_ID}
     CFE_CPU_ID_VALUE=${${TGTNAME}_PROCESSORID}
 )
+
+if (CFE_TA_AFFINITY_TABLE)
+    # If the file was found, tell target_config.c the name of the extern array
+    target_compile_definitions(core-${TGTNAME} PRIVATE 
+        CFE_TA_AFFINITY_TABLE_PTR=CFE_TA_TargetConfigList
+    )
+endif()
 
 target_include_directories(core-${TGTNAME} PRIVATE
     "${CMAKE_BINARY_DIR}/${CFE_CORE_TARGET}/inc"
@@ -156,7 +204,8 @@ if (${TGTNAME}_APPLIST)
 
   set_target_properties(core-${TGTNAME} PROPERTIES ENABLE_EXPORTS TRUE)
 
-  if (("${CMAKE_C_COMPILER_ID}" STREQUAL "GNU") OR ("${CMAKE_C_COMPILER_ID}" STREQUAL "Clang"))
+  if (("${CMAKE_C_COMPILER_ID}" STREQUAL "GNU") OR ("${CMAKE_C_COMPILER_ID}" STREQUAL "Clang")
+      OR ("${CMAKE_C_COMPILER_ID}" STREQUAL "QCC") OR ("${CMAKE_C_COMPILER_ID}" STREQUAL "Q++"))
     # The option pair for GNU gcc/ld tools
     set(START_WHOLE_ARCHIVE "--whole-archive")
     set(STOP_WHOLE_ARCHIVE  "--no-whole-archive")
@@ -195,7 +244,7 @@ set(CFE_LINK_NORMAL_LIBS
 
 # If EDS is enabled, then the generated dictionary objects are linked with CFE.
 # This can be done statically or dynamically, depending on user preferences.
-if (CFE_EDS_ENABLED_BUILD)
+if (CFE_EDS_ENABLED)
 
     # Determine EDS object linking mode for final executable.
     # This should be configured via the toolchain file,
@@ -214,7 +263,7 @@ if (CFE_EDS_ENABLED_BUILD)
 
     list(APPEND CFE_LINK_WHOLE_LIBS
         cfe_missionlib_runtime_static
-        cfe_missionlib_interfacedb_static
+        cfe_missionlib_sb_dispatchdb_static
     )
 
     # Set a preprocessor define so the source will reference the right thing
@@ -222,7 +271,7 @@ if (CFE_EDS_ENABLED_BUILD)
         CFE_EDS_LINK_MODE_${CFE_EDS_LINK_MODE}
     )
 
-endif(CFE_EDS_ENABLED_BUILD)
+endif(CFE_EDS_ENABLED)
 
 # Handle the list of "embedded files" that should be linked into CFE.
 # These are arbitrary files in the mission config that are converted

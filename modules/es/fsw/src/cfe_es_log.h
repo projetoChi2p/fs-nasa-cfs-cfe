@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -110,6 +110,7 @@ typedef struct
     size_t BlockSize;  /**< Size of content currently in the "Data" member */
     size_t EndIdx;     /**< End of the syslog buffer at the time reading started */
     size_t LastOffset; /**< Current Read Position */
+    bool   IsFragment; /**< Flag indicating that the data is NOT a complete message */
 
     char Data[CFE_ES_SYSLOG_READ_BUFFER_SIZE]; /**< Actual syslog content */
 } CFE_ES_SysLogReadBuffer_t;
@@ -307,8 +308,10 @@ int32 CFE_ES_SysLogDump(const char *Filename);
  *
  * \return CFE_SUCCESS if successful, or an appropriate error code from cfe_error.h
  */
-int32 CFE_ES_WriteToERLog(CFE_ES_LogEntryType_Enum_t EntryType, uint32 ResetType, uint32 ResetSubtype,
-                          const char *Description);
+int32 CFE_ES_WriteToERLog(CFE_ES_LogEntryType_Enum_t EntryType,
+                          uint32                     ResetType,
+                          uint32                     ResetSubtype,
+                          const char                *Description);
 
 /*---------------------------------------------------------------------------------------*/
 /**
@@ -321,7 +324,11 @@ int32 CFE_ES_WriteToERLog(CFE_ES_LogEntryType_Enum_t EntryType, uint32 ResetType
  * \param AppId The Application ID associated with the task that caused the exception
  * \param PspContextId Identifier of extended context info stored in the PSP (if available)
  */
-int32 CFE_ES_WriteToERLogWithContext(CFE_ES_LogEntryType_Enum_t EntryType, uint32 ResetType, uint32 ResetSubtype,
-                                     const char *Description, CFE_ES_AppId_t AppId, uint32 PspContextId);
+int32 CFE_ES_WriteToERLogWithContext(CFE_ES_LogEntryType_Enum_t EntryType,
+                                     uint32                     ResetType,
+                                     uint32                     ResetSubtype,
+                                     const char                *Description,
+                                     CFE_ES_AppId_t             AppId,
+                                     uint32                     PspContextId);
 
 #endif /* CFE_ES_LOG_H */

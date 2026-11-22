@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -82,10 +82,7 @@ typedef struct
  * These are not type-safe - Whenever possible applications should use
  * the type-safe inline functions  provided in cfe_resourceid.h instead.
  */
-#define CFE_RESOURCEID_WRAP(x) \
-    {                          \
-        x                      \
-    }
+#define CFE_RESOURCEID_WRAP(x)   { x }
 #define CFE_RESOURCEID_UNWRAP(x) (x).id
 
 #endif /* CFE_RESOURCEID_STRICT_H */

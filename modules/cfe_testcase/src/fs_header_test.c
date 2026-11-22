@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -45,7 +45,7 @@ void TestCreateHeader(void)
 {
     CFE_FS_Header_t Header;
     CFE_FS_Header_t HeaderFail;
-    const char *    TestDescription = "TEST_HEADER";
+    const char     *TestDescription = "TEST_HEADER";
     osal_id_t       fd              = setup_file();
 
     UtPrintf("Testing: CFE_FS_InitHeader, CFE_FS_WriteHeader");
@@ -69,7 +69,7 @@ void TestReadHeader(void)
 {
     CFE_FS_Header_t Header;
     CFE_FS_Header_t ReadHeader;
-    const char *    TestDescription = "TEST_HEADER";
+    const char     *TestDescription = "TEST_HEADER";
     osal_id_t       fd              = setup_file();
 
     memset(&ReadHeader, 0, sizeof(ReadHeader));
@@ -83,7 +83,10 @@ void TestReadHeader(void)
 
     UtAssert_INT32_EQ(Header.ContentType, ReadHeader.ContentType);
     UtAssert_INT32_EQ(Header.SubType, ReadHeader.SubType);
-    UtAssert_StrCmp(TestDescription, ReadHeader.Description, "ReadHeader.Description = %s", ReadHeader.Description);
+    UtAssert_STRINGBUF_EQ(TestDescription,
+                          UTASSERT_STRINGBUF_NULL_TERM,
+                          ReadHeader.Description,
+                          UTASSERT_STRINGBUF_NULL_TERM);
 
     UtAssert_INT32_EQ(CFE_FS_ReadHeader(NULL, fd), CFE_FS_BAD_ARGUMENT);
     CFE_Assert_STATUS_ERROR(CFE_FS_ReadHeader(&ReadHeader, OS_OBJECT_ID_UNDEFINED));
@@ -96,8 +99,8 @@ void TestTimeStamp(void)
 {
     CFE_FS_Header_t    Header;
     CFE_FS_Header_t    ReadHeader;
-    const char *       TestDescription = "TEST_HEADER";
-    CFE_TIME_SysTime_t NewTimestamp    = {0xFFFFFFFF, 0xFFFFFFFF};
+    const char        *TestDescription = "TEST_HEADER";
+    CFE_TIME_SysTime_t NewTimestamp    = { 0xFFFFFFFF, 0xFFFFFFFF };
     osal_id_t          fd              = setup_file();
 
     memset(&ReadHeader, 0, sizeof(ReadHeader));

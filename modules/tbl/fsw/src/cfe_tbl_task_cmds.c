@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -38,18 +38,46 @@
 
 /*----------------------------------------------------------------
  *
+ * Internal helper function
+ * Not invoked outside of this unit
+ *
+ *-----------------------------------------------------------------*/
+CFE_Status_t CFE_TBL_TranslateCmdProcRet(CFE_TBL_CmdProcRet_t ReturnCode)
+{
+    CFE_Status_t Status;
+
+    /*
+     * In the context of command handlers, the status should indicate if there
+     * is any notification or cleanup yet to perform.  If all related events have
+     * been sent and all counters have been incremented, then the status code
+     * should be CFE_SUCCESS because there is nothing more to do - even if the command
+     * itself had failed.
+     */
+    Status = CFE_SUCCESS;
+
+    if (ReturnCode == CFE_TBL_CmdProcRet_INC_CMD_CTR)
+    {
+        /* No errors detected and increment command counter */
+        CFE_TBL_Global.CommandCounter++;
+    }
+    else if (ReturnCode == CFE_TBL_CmdProcRet_INC_ERR_CTR)
+    {
+        /* Error detected in (or while processing) message, increment command error counter */
+        CFE_TBL_Global.CommandErrorCounter++;
+    }
+
+    return Status;
+}
+
+/*----------------------------------------------------------------
+ *
  * Application-scope internal function
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_SendHkCmd(const CFE_TBL_SendHkCmd_t *data)
+CFE_Status_t CFE_TBL_SendHkCmd(const CFE_TBL_SendHkCmd_t *data)
 {
-    int32                  Status;
-    int32                  OsStatus;
-    uint32                 i;
-    CFE_TBL_DumpControl_t *DumpCtrlPtr;
-    CFE_TIME_SysTime_t     DumpTime;
-    osal_id_t              FileDescriptor;
+    int32 Status;
 
     /*
     ** Collect housekeeping data from Table Services
@@ -64,12 +92,14 @@ int32 CFE_TBL_SendHkCmd(const CFE_TBL_SendHkCmd_t *data)
 
     if (Status != CFE_SUCCESS)
     {
-        CFE_EVS_SendEvent(CFE_TBL_FAIL_HK_SEND_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Unable to send Hk Packet (Status=0x%08X)", (unsigned int)Status);
+        CFE_EVS_SendEvent(CFE_TBL_FAIL_HK_SEND_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Unable to send Hk Packet (Status=0x%08X)",
+                          (unsigned int)Status);
     }
 
     /* If a table's registry entry has been requested for telemetry, then pack it and send it */
-    if (CFE_TBL_Global.HkTlmTblRegIndex != CFE_TBL_NOT_FOUND)
+    if (CFE_TBL_REGID_IS_VALID(CFE_TBL_Global.HkTlmTblRegId))
     {
         CFE_TBL_GetTblRegData();
 
@@ -80,57 +110,13 @@ int32 CFE_TBL_SendHkCmd(const CFE_TBL_SendHkCmd_t *data)
         CFE_SB_TransmitMsg(CFE_MSG_PTR(CFE_TBL_Global.TblRegPacket.TelemetryHeader), true);
 
         /* Once the data has been sent, clear the index so that we don't send it again and again */
-        CFE_TBL_Global.HkTlmTblRegIndex = CFE_TBL_NOT_FOUND;
+        CFE_TBL_Global.HkTlmTblRegId = CFE_TBL_REGID_UNDEFINED;
     }
 
-    /* Check to see if there are any dump-only table dumps pending */
-    for (i = 0; i < CFE_PLATFORM_TBL_MAX_SIMULTANEOUS_LOADS; i++)
-    {
-        DumpCtrlPtr = &CFE_TBL_Global.DumpControlBlocks[i];
+    /* this wakeup is a convenient time to process pending table dumps */
+    CFE_TBL_TableDumpExecuteBackground();
 
-        if (CFE_TBL_DumpCtrlBlockIsUsed(DumpCtrlPtr) && DumpCtrlPtr->State == CFE_TBL_DUMP_PERFORMED)
-        {
-            Status = CFE_TBL_DumpToFile(DumpCtrlPtr->DumpBufferPtr->DataSource, DumpCtrlPtr->TableName,
-                                        DumpCtrlPtr->DumpBufferPtr->BufferPtr, DumpCtrlPtr->Size);
-
-            /* If dump file was successfully written, update the file header so that the timestamp */
-            /* is the time of the actual capturing of the data, NOT the time when it was written to the file */
-            if (Status == CFE_TBL_INC_CMD_CTR)
-            {
-                DumpTime = DumpCtrlPtr->DumpBufferPtr->FileTime;
-
-                OsStatus = OS_OpenCreate(&FileDescriptor, DumpCtrlPtr->DumpBufferPtr->DataSource, OS_FILE_FLAG_NONE,
-                                         OS_READ_WRITE);
-
-                if (OsStatus == OS_SUCCESS)
-                {
-                    Status = CFE_FS_SetTimestamp(FileDescriptor, DumpTime);
-
-                    if (Status != CFE_SUCCESS)
-                    {
-                        CFE_ES_WriteToSysLog("%s: Unable to update timestamp in dump file '%s'\n", __func__,
-                                             DumpCtrlPtr->DumpBufferPtr->DataSource);
-                    }
-
-                    OS_close(FileDescriptor);
-                }
-                else
-                {
-                    CFE_ES_WriteToSysLog("%s: Unable to open dump file '%s' to update timestamp\n", __func__,
-                                         DumpCtrlPtr->DumpBufferPtr->DataSource);
-                }
-            }
-
-            /* Free the shared working buffer */
-            CFE_TBL_Global.LoadBuffs[DumpCtrlPtr->RegRecPtr->LoadInProgress].Taken = false;
-            DumpCtrlPtr->RegRecPtr->LoadInProgress                                 = CFE_TBL_NO_LOAD_IN_PROGRESS;
-
-            /* Free the Dump Control Block for later use */
-            CFE_TBL_DumpCtrlBlockSetFree(DumpCtrlPtr);
-        }
-    }
-
-    return CFE_TBL_DONT_INC_CTR;
+    return CFE_SUCCESS;
 }
 
 /*----------------------------------------------------------------
@@ -141,9 +127,12 @@ int32 CFE_TBL_SendHkCmd(const CFE_TBL_SendHkCmd_t *data)
  *-----------------------------------------------------------------*/
 void CFE_TBL_GetHkData(void)
 {
-    uint32                      i;
-    uint16                      Count;
-    CFE_TBL_ValidationResult_t *ValPtr = NULL;
+    uint32 i;
+    uint16 Count;
+
+    CFE_TBL_ValidationResult_t *ValPtr;
+    CFE_TBL_RegistryRec_t      *RegRecPtr;
+    CFE_TBL_LoadBuff_t         *LoadBuffPtr;
 
     /* Copy command counter data */
     CFE_TBL_Global.HkPacket.Payload.CommandCounter      = CFE_TBL_Global.CommandCounter;
@@ -156,11 +145,13 @@ void CFE_TBL_GetHkData(void)
     Count = 0;
     for (i = 0; i < CFE_PLATFORM_TBL_MAX_NUM_TABLES; i++)
     {
-        if (!CFE_RESOURCEID_TEST_EQUAL(CFE_TBL_Global.Registry[i].OwnerAppId, CFE_TBL_NOT_OWNED))
-        {
-            Count++;
+        RegRecPtr = &CFE_TBL_Global.Registry[i];
 
-            if (CFE_TBL_Global.Registry[i].LoadPending)
+        if (CFE_TBL_RegRecIsUsed(RegRecPtr))
+        {
+            ++Count;
+
+            if (CFE_TBL_RegRecIsLoadInProgress(RegRecPtr))
             {
                 CFE_TBL_Global.HkPacket.Payload.NumLoadPending++;
             }
@@ -169,17 +160,21 @@ void CFE_TBL_GetHkData(void)
     CFE_TBL_Global.HkPacket.Payload.NumTables = Count;
 
     /* Determine the number of free shared buffers */
-    CFE_TBL_Global.HkPacket.Payload.NumFreeSharedBufs = CFE_PLATFORM_TBL_MAX_SIMULTANEOUS_LOADS;
+    Count = 0;
     for (i = 0; i < CFE_PLATFORM_TBL_MAX_SIMULTANEOUS_LOADS; i++)
     {
-        if (CFE_TBL_Global.LoadBuffs[i].Taken)
+        LoadBuffPtr = &CFE_TBL_Global.LoadBuffs[i];
+
+        if (CFE_TBL_LoadBuffIsUsed(LoadBuffPtr))
         {
-            CFE_TBL_Global.HkPacket.Payload.NumFreeSharedBufs--;
+            ++Count;
         }
     }
+    CFE_TBL_Global.HkPacket.Payload.NumFreeSharedBufs = CFE_PLATFORM_TBL_MAX_SIMULTANEOUS_LOADS - Count;
 
     /* Locate a completed, but unreported, validation request */
-    i = 0;
+    i      = 0;
+    ValPtr = NULL;
     while (true)
     {
         if (i >= CFE_PLATFORM_TBL_MAX_NUM_VALIDATIONS)
@@ -201,7 +196,7 @@ void CFE_TBL_GetHkData(void)
     {
         CFE_TBL_Global.HkPacket.Payload.LastValCrc    = ValPtr->CrcOfTable;
         CFE_TBL_Global.HkPacket.Payload.LastValStatus = ValPtr->Result;
-        CFE_TBL_Global.HkPacket.Payload.ActiveBuffer  = ValPtr->ActiveBuffer;
+        CFE_TBL_Global.HkPacket.Payload.ActiveBuffer  = (ValPtr->BufferSelect == CFE_TBL_BufferSelect_ACTIVE);
 
         /* Keep track of the number of failed and successful validations */
         if (ValPtr->Result == CFE_SUCCESS)
@@ -213,15 +208,17 @@ void CFE_TBL_GetHkData(void)
             CFE_TBL_Global.FailedValCounter++;
         }
 
-        CFE_SB_MessageStringSet(CFE_TBL_Global.HkPacket.Payload.LastValTableName, ValPtr->TableName,
-                                sizeof(CFE_TBL_Global.HkPacket.Payload.LastValTableName), sizeof(ValPtr->TableName));
+        CFE_SB_MessageStringSet(CFE_TBL_Global.HkPacket.Payload.LastValTableName,
+                                ValPtr->TableName,
+                                sizeof(CFE_TBL_Global.HkPacket.Payload.LastValTableName),
+                                sizeof(ValPtr->TableName));
         CFE_TBL_Global.ValidationCounter++;
 
         /* Free the Validation Response Block for next time */
         ValPtr->Result       = 0;
         ValPtr->CrcOfTable   = 0;
         ValPtr->TableName[0] = '\0';
-        ValPtr->ActiveBuffer = false;
+        ValPtr->BufferSelect = CFE_TBL_BufferSelect_INACTIVE;
 
         CFE_TBL_ValidationResultSetFree(ValPtr);
     }
@@ -231,23 +228,19 @@ void CFE_TBL_GetHkData(void)
     CFE_TBL_Global.HkPacket.Payload.FailedValCounter  = CFE_TBL_Global.FailedValCounter;
     CFE_TBL_Global.HkPacket.Payload.NumValRequests    = CFE_TBL_Global.NumValRequests;
 
-    /* Validate the index of the last table updated before using it */
-    if ((CFE_TBL_Global.LastTblUpdated >= 0) && (CFE_TBL_Global.LastTblUpdated < CFE_PLATFORM_TBL_MAX_NUM_TABLES))
-    {
-        /* Check to make sure the Registry Entry is still valid */
-        if (!CFE_RESOURCEID_TEST_EQUAL(CFE_TBL_Global.Registry[CFE_TBL_Global.LastTblUpdated].OwnerAppId,
-                                       CFE_TBL_NOT_OWNED))
-        {
-            /* Get the time at the last table update */
-            CFE_TBL_Global.HkPacket.Payload.LastUpdateTime =
-                CFE_TBL_Global.Registry[CFE_TBL_Global.LastTblUpdated].TimeOfLastUpdate;
+    RegRecPtr = CFE_TBL_LocateRegRecByID(CFE_TBL_Global.LastTblUpdated);
 
-            /* Get the table name used for the last table update */
-            CFE_SB_MessageStringSet(CFE_TBL_Global.HkPacket.Payload.LastUpdatedTable,
-                                    CFE_TBL_Global.Registry[CFE_TBL_Global.LastTblUpdated].Name,
-                                    sizeof(CFE_TBL_Global.HkPacket.Payload.LastUpdatedTable),
-                                    sizeof(CFE_TBL_Global.Registry[CFE_TBL_Global.LastTblUpdated].Name));
-        }
+    /* Check to make sure the Registry Entry is still valid */
+    if (CFE_TBL_RegRecIsMatch(RegRecPtr, CFE_TBL_Global.LastTblUpdated))
+    {
+        /* Get the time at the last table update */
+        CFE_TBL_Global.HkPacket.Payload.LastUpdateTime = CFE_TBL_RegRecGetLastUpdateTime(RegRecPtr);
+
+        /* Get the table name used for the last table update */
+        CFE_SB_MessageStringSet(CFE_TBL_Global.HkPacket.Payload.LastUpdatedTable,
+                                CFE_TBL_RegRecGetName(RegRecPtr),
+                                sizeof(CFE_TBL_Global.HkPacket.Payload.LastUpdatedTable),
+                                -1);
     }
 }
 
@@ -260,50 +253,66 @@ void CFE_TBL_GetHkData(void)
 void CFE_TBL_GetTblRegData(void)
 {
     CFE_TBL_RegistryRec_t *RegRecPtr;
+    CFE_TBL_LoadBuff_t    *BuffPtr;
 
-    RegRecPtr = &CFE_TBL_Global.Registry[CFE_TBL_Global.HkTlmTblRegIndex];
+    CFE_TBL_LockRegistry();
 
-    CFE_TBL_Global.TblRegPacket.Payload.Size = CFE_ES_MEMOFFSET_C(RegRecPtr->Size);
-    CFE_TBL_Global.TblRegPacket.Payload.ActiveBufferAddr =
-        CFE_ES_MEMADDRESS_C(RegRecPtr->Buffers[RegRecPtr->ActiveBufferIndex].BufferPtr);
-
-    if (RegRecPtr->DoubleBuffered)
+    RegRecPtr = CFE_TBL_LocateRegRecByID(CFE_TBL_Global.HkTlmTblRegId);
+    if (CFE_TBL_RegRecIsMatch(RegRecPtr, CFE_TBL_Global.HkTlmTblRegId))
     {
-        /* For a double buffered table, the inactive is the other allocated buffer */
-        CFE_TBL_Global.TblRegPacket.Payload.InactiveBufferAddr =
-            CFE_ES_MEMADDRESS_C(RegRecPtr->Buffers[(1U - RegRecPtr->ActiveBufferIndex)].BufferPtr);
-    }
-    else
-    {
-        /* Check to see if an inactive buffer has currently been allocated to the single buffered table */
-        if (RegRecPtr->LoadInProgress != CFE_TBL_NO_LOAD_IN_PROGRESS)
+        CFE_TBL_Global.TblRegPacket.Payload.Size = CFE_ES_MEMOFFSET_C(CFE_TBL_RegRecGetSize(RegRecPtr));
+
+        BuffPtr = CFE_TBL_GetActiveBuffer(RegRecPtr);
+
+        /* The active buffer may be NULL if the table has never been loaded */
+        if (BuffPtr != NULL)
+        {
+            CFE_TBL_Global.TblRegPacket.Payload.ActiveBufferAddr =
+                CFE_ES_MEMADDRESS_C(CFE_TBL_LoadBuffGetReadPointer(BuffPtr));
+            CFE_TBL_Global.TblRegPacket.Payload.FileTime = BuffPtr->FileTime;
+            CFE_TBL_Global.TblRegPacket.Payload.Crc      = BuffPtr->Crc;
+        }
+        else
+        {
+            CFE_TBL_Global.TblRegPacket.Payload.ActiveBufferAddr = CFE_ES_MEMADDRESS_C(0);
+        }
+
+        BuffPtr = CFE_TBL_GetInactiveBuffer(RegRecPtr);
+
+        /* the inactive buffer is typically NULL in a single-buffer table */
+        if (BuffPtr != NULL)
         {
             CFE_TBL_Global.TblRegPacket.Payload.InactiveBufferAddr =
-                CFE_ES_MEMADDRESS_C(CFE_TBL_Global.LoadBuffs[RegRecPtr->LoadInProgress].BufferPtr);
+                CFE_ES_MEMADDRESS_C(CFE_TBL_LoadBuffGetReadPointer(BuffPtr));
         }
         else
         {
             CFE_TBL_Global.TblRegPacket.Payload.InactiveBufferAddr = CFE_ES_MEMADDRESS_C(0);
         }
+
+        CFE_TBL_Global.TblRegPacket.Payload.ValidationFuncPtr =
+            CFE_ES_MEMADDRESS_C(CFE_TBL_RegRecGetValidationFunc(RegRecPtr));
+        CFE_TBL_Global.TblRegPacket.Payload.TimeOfLastUpdate = CFE_TBL_RegRecGetLastUpdateTime(RegRecPtr);
+        CFE_TBL_Global.TblRegPacket.Payload.TableLoadedOnce  = CFE_TBL_RegRecIsTableLoaded(RegRecPtr);
+        CFE_TBL_Global.TblRegPacket.Payload.LoadPending      = CFE_TBL_RegRecIsPendingActivation(RegRecPtr);
+        CFE_TBL_Global.TblRegPacket.Payload.DumpOnly         = CFE_TBL_RegRecGetConfig(RegRecPtr)->DumpOnly;
+        CFE_TBL_Global.TblRegPacket.Payload.DoubleBuffered   = CFE_TBL_RegRecGetConfig(RegRecPtr)->DoubleBuffered;
+        CFE_TBL_Global.TblRegPacket.Payload.Critical         = CFE_TBL_RegRecGetConfig(RegRecPtr)->Critical;
+
+        CFE_SB_MessageStringSet(CFE_TBL_Global.TblRegPacket.Payload.Name,
+                                CFE_TBL_RegRecGetName(RegRecPtr),
+                                sizeof(CFE_TBL_Global.TblRegPacket.Payload.Name),
+                                -1);
+        CFE_SB_MessageStringSet(CFE_TBL_Global.TblRegPacket.Payload.LastFileLoaded,
+                                CFE_TBL_RegRecGetLastFileLoaded(RegRecPtr),
+                                sizeof(CFE_TBL_Global.TblRegPacket.Payload.LastFileLoaded),
+                                -1);
+        CFE_ES_GetAppName(CFE_TBL_Global.TblRegPacket.Payload.OwnerAppName,
+                          RegRecPtr->OwnerAppId,
+                          sizeof(CFE_TBL_Global.TblRegPacket.Payload.OwnerAppName));
     }
 
-    CFE_TBL_Global.TblRegPacket.Payload.ValidationFuncPtr = CFE_ES_MEMADDRESS_C(RegRecPtr->ValidationFuncPtr);
-    CFE_TBL_Global.TblRegPacket.Payload.TimeOfLastUpdate  = RegRecPtr->TimeOfLastUpdate;
-    CFE_TBL_Global.TblRegPacket.Payload.TableLoadedOnce   = RegRecPtr->TableLoadedOnce;
-    CFE_TBL_Global.TblRegPacket.Payload.LoadPending       = RegRecPtr->LoadPending;
-    CFE_TBL_Global.TblRegPacket.Payload.DumpOnly          = RegRecPtr->DumpOnly;
-    CFE_TBL_Global.TblRegPacket.Payload.DoubleBuffered    = RegRecPtr->DoubleBuffered;
-    CFE_TBL_Global.TblRegPacket.Payload.FileTime          = RegRecPtr->Buffers[RegRecPtr->ActiveBufferIndex].FileTime;
-    CFE_TBL_Global.TblRegPacket.Payload.Crc               = RegRecPtr->Buffers[RegRecPtr->ActiveBufferIndex].Crc;
-    CFE_TBL_Global.TblRegPacket.Payload.Critical          = RegRecPtr->CriticalTable;
-
-    CFE_SB_MessageStringSet(CFE_TBL_Global.TblRegPacket.Payload.Name, RegRecPtr->Name,
-                            sizeof(CFE_TBL_Global.TblRegPacket.Payload.Name), sizeof(RegRecPtr->Name));
-    CFE_SB_MessageStringSet(CFE_TBL_Global.TblRegPacket.Payload.LastFileLoaded, RegRecPtr->LastFileLoaded,
-                            sizeof(CFE_TBL_Global.TblRegPacket.Payload.LastFileLoaded),
-                            sizeof(RegRecPtr->LastFileLoaded));
-    CFE_ES_GetAppName(CFE_TBL_Global.TblRegPacket.Payload.OwnerAppName, RegRecPtr->OwnerAppId,
-                      sizeof(CFE_TBL_Global.TblRegPacket.Payload.OwnerAppName));
+    CFE_TBL_UnlockRegistry();
 }
 
 /*----------------------------------------------------------------
@@ -312,16 +321,25 @@ void CFE_TBL_GetTblRegData(void)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_NoopCmd(const CFE_TBL_NoopCmd_t *data)
+CFE_Status_t CFE_TBL_NoopCmd(const CFE_TBL_NoopCmd_t *data)
 {
+    CFE_TBL_CmdProcRet_t CmdProcRet;
+
+    /* No-op commands always succeed */
+    CmdProcRet = CFE_TBL_CmdProcRet_INC_CMD_CTR;
+
     char VersionString[CFE_CFG_MAX_VERSION_STR_LEN];
 
     /* Acknowledge receipt of NOOP with Event Message */
-    CFE_Config_GetVersionString(VersionString, CFE_CFG_MAX_VERSION_STR_LEN, "cFE", CFE_SRC_VERSION, CFE_BUILD_CODENAME,
+    CFE_Config_GetVersionString(VersionString,
+                                CFE_CFG_MAX_VERSION_STR_LEN,
+                                "CFE_TBL",
+                                CFE_SRC_VERSION,
+                                CFE_BUILD_CODENAME,
                                 CFE_LAST_OFFICIAL);
     CFE_EVS_SendEvent(CFE_TBL_NOOP_INF_EID, CFE_EVS_EventType_INFORMATION, "No-op Cmd Rcvd: %s", VersionString);
 
-    return CFE_TBL_INC_CMD_CTR;
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }
 
 /*----------------------------------------------------------------
@@ -330,8 +348,13 @@ int32 CFE_TBL_NoopCmd(const CFE_TBL_NoopCmd_t *data)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_ResetCountersCmd(const CFE_TBL_ResetCountersCmd_t *data)
+CFE_Status_t CFE_TBL_ResetCountersCmd(const CFE_TBL_ResetCountersCmd_t *data)
 {
+    CFE_TBL_CmdProcRet_t CmdProcRet;
+
+    /* Reset counter commands never increment the counter */
+    CmdProcRet = CFE_TBL_CmdProcRet_DONT_INC_CTR;
+
     CFE_TBL_Global.CommandCounter      = 0;
     CFE_TBL_Global.CommandErrorCounter = 0;
     CFE_TBL_Global.SuccessValCounter   = 0;
@@ -341,7 +364,7 @@ int32 CFE_TBL_ResetCountersCmd(const CFE_TBL_ResetCountersCmd_t *data)
 
     CFE_EVS_SendEvent(CFE_TBL_RESET_INF_EID, CFE_EVS_EventType_DEBUG, "Reset Counters command");
 
-    return CFE_TBL_DONT_INC_CTR;
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }
 
 /*----------------------------------------------------------------
@@ -350,182 +373,94 @@ int32 CFE_TBL_ResetCountersCmd(const CFE_TBL_ResetCountersCmd_t *data)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_LoadCmd(const CFE_TBL_LoadCmd_t *data)
+CFE_Status_t CFE_TBL_LoadCmd(const CFE_TBL_LoadCmd_t *data)
 {
-    CFE_TBL_CmdProcRet_t             ReturnCode = CFE_TBL_INC_ERR_CTR; /* Assume failure */
-    const CFE_TBL_LoadCmd_Payload_t *CmdPtr     = &data->Payload;
-    CFE_FS_Header_t                  StdFileHeader;
-    CFE_TBL_File_Hdr_t               TblFileHeader;
-    osal_id_t                        FileDescriptor = OS_OBJECT_ID_UNDEFINED;
-    int32                            Status;
-    int32                            OsStatus;
-    int16                            RegIndex;
-    CFE_TBL_RegistryRec_t *          RegRecPtr;
-    CFE_TBL_LoadBuff_t *             WorkingBufferPtr;
+    CFE_TBL_CmdProcRet_t             CmdProcRet;
+    const CFE_TBL_LoadCmd_Payload_t *CmdPtr;
+    CFE_TBL_CombinedFileHdr_t        Header;
+    osal_id_t                        FileDescriptor;
+    CFE_Status_t                     Status;
     char                             LoadFilename[OS_MAX_PATH_LEN];
-    uint8                            ExtraByte;
+    CFE_TBL_TxnState_t               Txn;
+
+    /* just in case, clear out the header */
+    memset(&Header, 0, sizeof(Header));
+
+    CmdProcRet = CFE_TBL_CmdProcRet_INC_ERR_CTR; /* Assume failure */
+    CmdPtr     = &data->Payload;
 
     /* Make sure all strings are null terminated before attempting to process them */
-    CFE_SB_MessageStringGet(LoadFilename, (char *)CmdPtr->LoadFilename, NULL, sizeof(LoadFilename),
+    CFE_SB_MessageStringGet(LoadFilename,
+                            (char *)CmdPtr->LoadFilename,
+                            NULL,
+                            sizeof(LoadFilename),
                             sizeof(CmdPtr->LoadFilename));
 
-    /* Try to open the specified table file */
-    OsStatus = OS_OpenCreate(&FileDescriptor, LoadFilename, OS_FILE_FLAG_NONE, OS_READ_ONLY);
+    CFE_TBL_TxnInit(&Txn, true);
 
-    if (OsStatus == OS_SUCCESS)
+    /* Try to open the specified table file */
+    Status = CFE_TBL_TxnOpenTableLoadFile(&Txn, LoadFilename, &FileDescriptor, &Header);
+    if (Status == CFE_SUCCESS)
     {
-        Status = CFE_TBL_ReadHeaders(FileDescriptor, &StdFileHeader, &TblFileHeader, &LoadFilename[0]);
+        /* Locate specified table in registry (wrapped in a lock) */
+        /* NOTE: The header reading code ensures null term on the table name string, so its OK to pass direct */
+        CFE_TBL_TxnLockRegistry(&Txn);
+        Status = CFE_TBL_TxnFindRegByName(&Txn, Header.Tbl.TableName);
 
         if (Status == CFE_SUCCESS)
         {
-            /* Locate specified table in registry */
-            RegIndex = CFE_TBL_FindTableInRegistry(TblFileHeader.TableName);
+            /* Perform a sanity check on the table state */
+            Status = CFE_TBL_ValidateLoadRequest(&Txn, CFE_TBL_SRC_FILE);
+        }
 
-            if (RegIndex == CFE_TBL_NOT_FOUND)
-            {
-                CFE_EVS_SendEvent(CFE_TBL_NO_SUCH_TABLE_ERR_EID, CFE_EVS_EventType_ERROR,
-                                  "Unable to locate '%s' in Table Registry", TblFileHeader.TableName);
-            }
-            else
-            {
-                /* Translate the registry index into a record pointer */
-                RegRecPtr = &CFE_TBL_Global.Registry[RegIndex];
+        CFE_TBL_TxnUnlockRegistry(&Txn);
 
-                if (RegRecPtr->DumpOnly)
-                {
-                    CFE_EVS_SendEvent(CFE_TBL_LOADING_A_DUMP_ONLY_ERR_EID, CFE_EVS_EventType_ERROR,
-                                      "Attempted to load DUMP-ONLY table '%s' from '%s'", TblFileHeader.TableName,
-                                      LoadFilename);
-                }
-                else if (RegRecPtr->LoadPending)
-                {
-                    CFE_EVS_SendEvent(CFE_TBL_LOADING_PENDING_ERR_EID, CFE_EVS_EventType_ERROR,
-                                      "Attempted to load table '%s' while previous load is still pending",
-                                      TblFileHeader.TableName);
-                }
-                else
-                {
-                    /* Make sure of the following:                                               */
-                    /*    1) If table has not been loaded previously, then make sure the current */
-                    /*       load starts with the first byte                                     */
-                    /*    2) The number of bytes to load is greater than zero                    */
-                    /*    3) The offset plus the number of bytes does not exceed the table size  */
-                    if (((RegRecPtr->TableLoadedOnce) || (TblFileHeader.Offset == 0)) && (TblFileHeader.NumBytes > 0) &&
-                        ((TblFileHeader.NumBytes + TblFileHeader.Offset) <= RegRecPtr->Size))
-                    {
-                        /* Get a working buffer, either a free one or one allocated with previous load command */
-                        Status = CFE_TBL_GetWorkingBuffer(&WorkingBufferPtr, RegRecPtr, false);
+        if (Status == CFE_SUCCESS)
+        {
+            Status = CFE_TBL_ValidateFileIsLoadable(&Txn, &Header.Tbl);
+        }
 
-                        if (Status == CFE_SUCCESS)
-                        {
-                            /* Copy data from file into working buffer */
-                            OsStatus =
-                                OS_read(FileDescriptor, ((uint8 *)WorkingBufferPtr->BufferPtr) + TblFileHeader.Offset,
-                                        TblFileHeader.NumBytes);
+        if (Status == CFE_SUCCESS)
+        {
+            /* Read the file content into the working buffer */
+            Status = CFE_TBL_LoadContentFromFile(&Txn, FileDescriptor, Header.Tbl.Offset, Header.Tbl.NumBytes);
+        }
 
-                            /* Make sure the appropriate number of bytes were read */
-                            if ((long)OsStatus == TblFileHeader.NumBytes)
-                            {
-                                /* Check to ensure the file does not have any extra data at the end */
-                                OsStatus = OS_read(FileDescriptor, &ExtraByte, 1);
-
-                                /* If another byte was successfully read, then file contains more data than header
-                                 * claims */
-                                if ((long)OsStatus == 1)
-                                {
-                                    CFE_EVS_SendEvent(CFE_TBL_FILE_TOO_BIG_ERR_EID, CFE_EVS_EventType_ERROR,
-                                                      "File '%s' has more data than Tbl Hdr indicates (%d)",
-                                                      LoadFilename, (int)TblFileHeader.NumBytes);
-                                }
-                                else /* If error reading file or zero bytes read, assume it was the perfect size */
-                                {
-                                    CFE_EVS_SendEvent(CFE_TBL_FILE_LOADED_INF_EID, CFE_EVS_EventType_INFORMATION,
-                                                      "Successful load of '%s' into '%s' working buffer", LoadFilename,
-                                                      TblFileHeader.TableName);
-
-                                    /* Save file information statistics for later use in registry */
-                                    memcpy(WorkingBufferPtr->DataSource, LoadFilename, OS_MAX_PATH_LEN);
-
-                                    /* Save file creation time for later storage into Registry */
-                                    WorkingBufferPtr->FileTime.Seconds    = StdFileHeader.TimeSeconds;
-                                    WorkingBufferPtr->FileTime.Subseconds = StdFileHeader.TimeSubSeconds;
-
-                                    /* Compute the CRC on the specified table buffer */
-                                    WorkingBufferPtr->Crc = CFE_ES_CalculateCRC(
-                                        WorkingBufferPtr->BufferPtr, RegRecPtr->Size, 0, CFE_MISSION_ES_DEFAULT_CRC);
-
-                                    /* Initialize validation flag with true if no Validation Function is required to be
-                                     * called */
-                                    WorkingBufferPtr->Validated = (RegRecPtr->ValidationFuncPtr == NULL);
-
-                                    /* Save file information statistics for housekeeping telemetry */
-                                    strncpy(CFE_TBL_Global.HkPacket.Payload.LastFileLoaded, LoadFilename,
-                                            sizeof(CFE_TBL_Global.HkPacket.Payload.LastFileLoaded) - 1);
-                                    CFE_TBL_Global.HkPacket.Payload
-                                        .LastFileLoaded[sizeof(CFE_TBL_Global.HkPacket.Payload.LastFileLoaded) - 1] =
-                                        '\0';
-                                    strncpy(CFE_TBL_Global.HkPacket.Payload.LastTableLoaded, TblFileHeader.TableName,
-                                            sizeof(CFE_TBL_Global.HkPacket.Payload.LastTableLoaded) - 1);
-                                    CFE_TBL_Global.HkPacket.Payload
-                                        .LastTableLoaded[sizeof(CFE_TBL_Global.HkPacket.Payload.LastTableLoaded) - 1] =
-                                        '\0';
-
-                                    /* Increment successful command completion counter */
-                                    ReturnCode = CFE_TBL_INC_CMD_CTR;
-                                }
-                            }
-                            else
-                            {
-                                /* A file whose header claims has 'x' amount of data but it only has 'y' */
-                                /* is considered a fatal error during a load process                     */
-                                CFE_EVS_SendEvent(CFE_TBL_FILE_INCOMPLETE_ERR_EID, CFE_EVS_EventType_ERROR,
-                                                  "Incomplete load of '%s' into '%s' working buffer", LoadFilename,
-                                                  TblFileHeader.TableName);
-                            }
-                        }
-                        else
-                        {
-                            CFE_EVS_SendEvent(CFE_TBL_NO_WORK_BUFFERS_ERR_EID, CFE_EVS_EventType_ERROR,
-                                              "No working buffers available for table '%s'", TblFileHeader.TableName);
-                        }
-                    }
-                    else
-                    {
-                        if ((TblFileHeader.NumBytes + TblFileHeader.Offset) > RegRecPtr->Size)
-                        {
-                            CFE_EVS_SendEvent(CFE_TBL_LOAD_EXCEEDS_SIZE_ERR_EID, CFE_EVS_EventType_ERROR,
-                                              "Cannot load '%s' (%d) at offset %d in '%s' (%d)", LoadFilename,
-                                              (int)TblFileHeader.NumBytes, (int)TblFileHeader.Offset,
-                                              TblFileHeader.TableName, (int)RegRecPtr->Size);
-                        }
-                        else if (TblFileHeader.NumBytes == 0)
-                        {
-                            CFE_EVS_SendEvent(CFE_TBL_ZERO_LENGTH_LOAD_ERR_EID, CFE_EVS_EventType_ERROR,
-                                              "Table Hdr in '%s' indicates no data in file", LoadFilename);
-                        }
-                        else
-                        {
-                            CFE_EVS_SendEvent(CFE_TBL_PARTIAL_LOAD_ERR_EID, CFE_EVS_EventType_ERROR,
-                                              "'%s' has partial load for uninitialized table '%s'", LoadFilename,
-                                              TblFileHeader.TableName);
-                        }
-                    }
-                }
-            }
-        } /* No need to issue event messages in response to errors reading headers */
-          /* because the function that read the headers will generate messages     */
-
-        /* Close the file now that the contents have been read */
+        /* Done with the file now -- must always close the file regardless of what happened */
         OS_close(FileDescriptor);
     }
-    else
+
+    /* If all the above worked out, then set the meta info in the load buffer */
+    if (Status == CFE_SUCCESS)
     {
-        /* Error opening specified file */
-        CFE_EVS_SendEvent(CFE_TBL_FILE_ACCESS_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Unable to open file '%s' for table load, Status = %ld", LoadFilename, (long)OsStatus);
+        CFE_TBL_SetMetaDataFromFileHeader(&Txn, LoadFilename, &Header.Std);
     }
 
-    return ReturnCode;
+    CFE_TBL_TxnFinish(&Txn);
+
+    if (Status == CFE_SUCCESS)
+    {
+        /* Save file information statistics for housekeeping telemetry */
+        CFE_SB_MessageStringSet(CFE_TBL_Global.HkPacket.Payload.LastFileLoaded,
+                                LoadFilename,
+                                sizeof(CFE_TBL_Global.HkPacket.Payload.LastFileLoaded),
+                                sizeof(LoadFilename));
+        CFE_SB_MessageStringSet(CFE_TBL_Global.HkPacket.Payload.LastTableLoaded,
+                                Header.Tbl.TableName,
+                                sizeof(CFE_TBL_Global.HkPacket.Payload.LastTableLoaded),
+                                sizeof(Header.Tbl.TableName));
+
+        /* Increment successful command completion counter */
+        CmdProcRet = CFE_TBL_CmdProcRet_INC_CMD_CTR;
+
+        /* Report the successful event */
+        CFE_TBL_TxnAddEvent(&Txn, CFE_TBL_FILE_LOADED_INF_EID, 0, 0);
+    }
+
+    /* Send any events associated with this table load */
+    CFE_TBL_SendTableLoadFileEvents(&Txn, LoadFilename, &Header);
+
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }
 
 /*----------------------------------------------------------------
@@ -534,241 +469,66 @@ int32 CFE_TBL_LoadCmd(const CFE_TBL_LoadCmd_t *data)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_DumpCmd(const CFE_TBL_DumpCmd_t *data)
+CFE_Status_t CFE_TBL_DumpCmd(const CFE_TBL_DumpCmd_t *data)
 {
-    CFE_TBL_CmdProcRet_t             ReturnCode = CFE_TBL_INC_ERR_CTR; /* Assume failure */
+    CFE_TBL_CmdProcRet_t             CmdProcRet;
     CFE_TBL_TxnState_t               Txn;
     const CFE_TBL_DumpCmd_Payload_t *CmdPtr = &data->Payload;
     char                             DumpFilename[OS_MAX_PATH_LEN];
     char                             TableName[CFE_TBL_MAX_FULL_NAME_LEN];
-    CFE_TBL_RegistryRec_t *          RegRecPtr;
-    CFE_TBL_LoadBuff_t *             WorkingBufferPtr;
-    CFE_TBL_LoadBuff_t *             SelectedBufferPtr;
-    CFE_ResourceId_t                 PendingDumpId;
     CFE_Status_t                     Status;
-    CFE_TBL_DumpControl_t *          DumpCtrlPtr;
+    CFE_TBL_DumpCtrlId_t             DumpCtrlId;
 
-    SelectedBufferPtr = NULL;
-    WorkingBufferPtr  = NULL;
+    CmdProcRet = CFE_TBL_CmdProcRet_INC_ERR_CTR; /* Assume failure */
 
     /* Make sure all strings are null terminated before attempting to process them */
-    CFE_SB_MessageStringGet(DumpFilename, (char *)CmdPtr->DumpFilename, NULL, sizeof(DumpFilename),
+    CFE_SB_MessageStringGet(DumpFilename,
+                            (char *)CmdPtr->DumpFilename,
+                            NULL,
+                            sizeof(DumpFilename),
                             sizeof(CmdPtr->DumpFilename));
 
     CFE_SB_MessageStringGet(TableName, (char *)CmdPtr->TableName, NULL, sizeof(TableName), sizeof(CmdPtr->TableName));
 
     /* Before doing anything, lets make sure the table that is to be dumped exists */
+    /* Note - if successful, this returns with the registry in a locked state */
     Status = CFE_TBL_TxnStartFromName(&Txn, TableName, CFE_TBL_TxnContext_UNDEFINED);
 
-    if (Status == CFE_SUCCESS)
+    if (Status != CFE_SUCCESS)
     {
-        /* Obtain a pointer to registry information about specified table */
-        RegRecPtr = CFE_TBL_TxnRegRec(&Txn);
-
-        /* Determine what data is to be dumped */
-        SelectedBufferPtr = CFE_TBL_GetSelectedBuffer(RegRecPtr, CmdPtr->ActiveTableFlag);
-
-        CFE_TBL_TxnFinish(&Txn);
-
-        if (SelectedBufferPtr == NULL)
-        {
-            CFE_EVS_SendEvent(CFE_TBL_ILLEGAL_BUFF_PARAM_ERR_EID, CFE_EVS_EventType_ERROR,
-                              "Cmd for Table '%s' had illegal buffer parameter (0x%08X)", TableName,
-                              (unsigned int)CmdPtr->ActiveTableFlag);
-        }
-        else
-        {
-            /* If we have located the data to be dumped, then proceed with creating the file and dumping the data */
-            /* If this is not a dump only table, then we can perform the dump immediately */
-            if (!RegRecPtr->DumpOnly)
-            {
-                ReturnCode = CFE_TBL_DumpToFile(DumpFilename, TableName, SelectedBufferPtr->BufferPtr, RegRecPtr->Size);
-            }
-            else /* Dump Only tables need to synchronize their dumps with the owner's execution */
-            {
-                /* Make sure a dump is not already in progress */
-                if (!CFE_RESOURCEID_TEST_DEFINED(RegRecPtr->DumpControlId))
-                {
-                    /* Find a free Dump Control Block */
-                    PendingDumpId = CFE_TBL_GetNextDumpCtrlBlock();
-                    DumpCtrlPtr   = CFE_TBL_LocateDumpCtrlByID(CFE_TBL_DUMPCTRLID_C(PendingDumpId));
-                    if (DumpCtrlPtr != NULL)
-                    {
-                        /* Allocate a shared memory buffer for storing the data to be dumped */
-                        Status = CFE_TBL_GetWorkingBuffer(&WorkingBufferPtr, RegRecPtr, false);
-
-                        if (Status == CFE_SUCCESS)
-                        {
-                            DumpCtrlPtr->State     = CFE_TBL_DUMP_PENDING;
-                            DumpCtrlPtr->RegRecPtr = RegRecPtr;
-
-                            /* Save the name of the desired dump filename, table name and size for later */
-                            DumpCtrlPtr->DumpBufferPtr = WorkingBufferPtr;
-                            memcpy(DumpCtrlPtr->DumpBufferPtr->DataSource, DumpFilename, OS_MAX_PATH_LEN);
-                            memcpy(DumpCtrlPtr->TableName, TableName, CFE_TBL_MAX_FULL_NAME_LEN);
-                            DumpCtrlPtr->Size = RegRecPtr->Size;
-
-                            /* Notify the owning application that a dump is pending */
-                            CFE_TBL_DumpCtrlBlockSetUsed(DumpCtrlPtr, PendingDumpId);
-                            RegRecPtr->DumpControlId = CFE_TBL_DumpCtrlBlockGetId(DumpCtrlPtr);
-
-                            /* If application requested notification by message, then do so */
-                            CFE_TBL_SendNotificationMsg(RegRecPtr);
-
-                            /* Consider the command completed successfully */
-                            ReturnCode = CFE_TBL_INC_CMD_CTR;
-                        }
-                        else
-                        {
-                            CFE_EVS_SendEvent(CFE_TBL_NO_WORK_BUFFERS_ERR_EID, CFE_EVS_EventType_ERROR,
-                                              "No working buffers available for table '%s'", TableName);
-                        }
-                    }
-                    else
-                    {
-                        CFE_EVS_SendEvent(CFE_TBL_TOO_MANY_DUMPS_ERR_EID, CFE_EVS_EventType_ERROR,
-                                          "Too many Dump Only Table Dumps have been requested");
-                    }
-                }
-                else
-                {
-                    CFE_EVS_SendEvent(CFE_TBL_DUMP_PENDING_ERR_EID, CFE_EVS_EventType_ERROR,
-                                      "A dump for '%s' is already pending", TableName);
-                }
-            }
-        }
-    }
-    else /* Table could not be found in Registry */
-    {
-        CFE_EVS_SendEvent(CFE_TBL_NO_SUCH_TABLE_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Unable to locate '%s' in Table Registry", TableName);
-    }
-
-    return ReturnCode;
-}
-
-/*----------------------------------------------------------------
- *
- * Application-scope internal function
- * See description in header file for argument/return detail
- *
- *-----------------------------------------------------------------*/
-CFE_TBL_CmdProcRet_t CFE_TBL_DumpToFile(const char *DumpFilename, const char *TableName, const void *DumpDataAddr,
-                                        size_t TblSizeInBytes)
-{
-    CFE_TBL_CmdProcRet_t ReturnCode      = CFE_TBL_INC_ERR_CTR; /* Assume failure */
-    bool                 FileExistedPrev = false;
-    CFE_FS_Header_t      StdFileHeader;
-    CFE_TBL_File_Hdr_t   TblFileHeader;
-    osal_id_t            FileDescriptor = OS_OBJECT_ID_UNDEFINED;
-    int32                Status;
-    int32                OsStatus;
-    int32                EndianCheck = 0x01020304;
-
-    /* Clear Header of any garbage before copying content */
-    memset(&TblFileHeader, 0, sizeof(CFE_TBL_File_Hdr_t));
-
-    /* Check to see if the dump file already exists */
-    OsStatus = OS_OpenCreate(&FileDescriptor, DumpFilename, OS_FILE_FLAG_NONE, OS_READ_ONLY);
-
-    if (OsStatus == OS_SUCCESS)
-    {
-        FileExistedPrev = true;
-        OS_close(FileDescriptor);
-    }
-
-    /* Create a new dump file, overwriting anything that may have existed previously */
-    OsStatus = OS_OpenCreate(&FileDescriptor, DumpFilename, OS_FILE_FLAG_CREATE | OS_FILE_FLAG_TRUNCATE, OS_WRITE_ONLY);
-
-    if (OsStatus == OS_SUCCESS)
-    {
-        /* Initialize the standard cFE File Header for the Dump File */
-        CFE_FS_InitHeader(&StdFileHeader, "Table Dump Image", CFE_FS_SubType_TBL_IMG);
-
-        /* Output the Standard cFE File Header to the Dump File */
-        Status = CFE_FS_WriteHeader(FileDescriptor, &StdFileHeader);
-
-        if (Status == sizeof(CFE_FS_Header_t))
-        {
-            /* Initialize the Table Image Header for the Dump File */
-            strncpy(TblFileHeader.TableName, TableName, sizeof(TblFileHeader.TableName) - 1);
-            TblFileHeader.TableName[sizeof(TblFileHeader.TableName) - 1] = 0;
-            TblFileHeader.Offset                                         = 0;
-            TblFileHeader.NumBytes                                       = TblSizeInBytes;
-            TblFileHeader.Reserved                                       = 0;
-
-            /* Determine if this is a little endian processor */
-            if ((*(char *)&EndianCheck) == 0x04)
-            {
-                /* If this is a little endian processor, then byte swap the header to a big endian format */
-                /* to maintain the cFE Header standards */
-                /* NOTE: FOR THE REMAINDER OF THIS FUNCTION, THE CONTENTS OF THE HEADER IS UNREADABLE BY */
-                /*       THIS PROCESSOR!  THE DATA WOULD NEED TO BE SWAPPED BACK BEFORE READING.         */
-                CFE_TBL_ByteSwapTblHeader(&TblFileHeader);
-            }
-
-            /* Output the Table Image Header to the Dump File */
-            OsStatus = OS_write(FileDescriptor, &TblFileHeader, sizeof(CFE_TBL_File_Hdr_t));
-
-            /* Make sure the header was output completely */
-            if ((long)OsStatus == sizeof(CFE_TBL_File_Hdr_t))
-            {
-                /* Output the requested data to the dump file */
-                /* Output the active table image data to the dump file */
-                OsStatus = OS_write(FileDescriptor, DumpDataAddr, TblSizeInBytes);
-
-                if ((long)OsStatus == TblSizeInBytes)
-                {
-                    if (FileExistedPrev)
-                    {
-                        CFE_EVS_SendEvent(CFE_TBL_OVERWRITE_DUMP_INF_EID, CFE_EVS_EventType_INFORMATION,
-                                          "Successfully overwrote '%s' with Table '%s'", DumpFilename, TableName);
-                    }
-                    else
-                    {
-                        CFE_EVS_SendEvent(CFE_TBL_WRITE_DUMP_INF_EID, CFE_EVS_EventType_INFORMATION,
-                                          "Successfully dumped Table '%s' to '%s'", TableName, DumpFilename);
-                    }
-
-                    /* Save file information statistics for housekeeping telemetry */
-                    strncpy(CFE_TBL_Global.HkPacket.Payload.LastFileDumped, DumpFilename,
-                            sizeof(CFE_TBL_Global.HkPacket.Payload.LastFileDumped) - 1);
-                    CFE_TBL_Global.HkPacket.Payload
-                        .LastFileDumped[sizeof(CFE_TBL_Global.HkPacket.Payload.LastFileDumped) - 1] = 0;
-
-                    /* Increment Successful Command Counter */
-                    ReturnCode = CFE_TBL_INC_CMD_CTR;
-                }
-                else
-                {
-                    CFE_EVS_SendEvent(CFE_TBL_WRITE_TBL_IMG_ERR_EID, CFE_EVS_EventType_ERROR,
-                                      "Error writing Tbl image to '%s', Status=%ld", DumpFilename, (long)OsStatus);
-                }
-            }
-            else
-            {
-                CFE_EVS_SendEvent(CFE_TBL_WRITE_TBL_HDR_ERR_EID, CFE_EVS_EventType_ERROR,
-                                  "Error writing Tbl image File Header to '%s', Status=%ld", DumpFilename,
-                                  (long)OsStatus);
-            }
-        }
-        else
-        {
-            CFE_EVS_SendEvent(CFE_TBL_WRITE_CFE_HDR_ERR_EID, CFE_EVS_EventType_ERROR,
-                              "Error writing cFE File Header to '%s', Status=0x%08X", DumpFilename,
-                              (unsigned int)Status);
-        }
-
-        /* We are done outputting data to the dump file.  Close it. */
-        OS_close(FileDescriptor);
+        /* Table could not be found in Registry */
+        CFE_EVS_SendEvent(CFE_TBL_NO_SUCH_TABLE_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Unable to locate '%s' in Table Registry",
+                          TableName);
     }
     else
     {
-        CFE_EVS_SendEvent(CFE_TBL_CREATING_DUMP_FILE_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Error creating dump file '%s', Status=%ld", DumpFilename, (long)OsStatus);
+        /* Reserve a dump control block and populate it with the details */
+        Status = CFE_TBL_AllocateDumpCtrlBlock(&Txn, &DumpCtrlId, CmdPtr->ActiveTableFlag);
+
+        /* Done modifying registry for now */
+        CFE_TBL_TxnUnlockRegistry(&Txn);
+
+        if (Status == CFE_SUCCESS)
+        {
+            /* Complete the process */
+            Status = CFE_TBL_PrepareDumpSnapshotBuffer(&Txn, DumpCtrlId, DumpFilename);
+        }
+
+        CFE_TBL_TxnFinish(&Txn);
     }
 
-    return ReturnCode;
+    /* Translate return code */
+    if (Status == CFE_SUCCESS)
+    {
+        CmdProcRet = CFE_TBL_CmdProcRet_INC_CMD_CTR;
+    }
+
+    /* Send any events associated with this table dump */
+    CFE_TBL_SendTableDumpEvents(&Txn, DumpFilename, TableName);
+
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }
 
 /*----------------------------------------------------------------
@@ -777,20 +537,20 @@ CFE_TBL_CmdProcRet_t CFE_TBL_DumpToFile(const char *DumpFilename, const char *Ta
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_ValidateCmd(const CFE_TBL_ValidateCmd_t *data)
+CFE_Status_t CFE_TBL_ValidateCmd(const CFE_TBL_ValidateCmd_t *data)
 {
-    CFE_TBL_CmdProcRet_t                 ReturnCode = CFE_TBL_INC_ERR_CTR; /* Assume failure */
+    CFE_TBL_CmdProcRet_t                 CmdProcRet;
     CFE_TBL_TxnState_t                   Txn;
     CFE_Status_t                         Status;
     const CFE_TBL_ValidateCmd_Payload_t *CmdPtr = &data->Payload;
-    CFE_TBL_RegistryRec_t *              RegRecPtr;
-    CFE_TBL_LoadBuff_t *                 SelectedBufferPtr;
     char                                 TableName[CFE_TBL_MAX_FULL_NAME_LEN];
-    uint32                               CrcOfTable;
-    CFE_ResourceId_t                     PendingValId;
-    CFE_TBL_ValidationResult_t *         ValResultPtr;
+    CFE_TBL_ValidationResult_t          *ValResultPtr;
+    bool                                 CreatedRequest;
 
-    SelectedBufferPtr = NULL;
+    CmdProcRet = CFE_TBL_CmdProcRet_INC_ERR_CTR; /* Assume failure */
+
+    ValResultPtr   = NULL;
+    CreatedRequest = false;
 
     /* Make sure all strings are null terminated before attempting to process them */
     CFE_SB_MessageStringGet(TableName, (char *)CmdPtr->TableName, NULL, sizeof(TableName), sizeof(CmdPtr->TableName));
@@ -799,95 +559,41 @@ int32 CFE_TBL_ValidateCmd(const CFE_TBL_ValidateCmd_t *data)
     Status = CFE_TBL_TxnStartFromName(&Txn, TableName, CFE_TBL_TxnContext_UNDEFINED);
     if (Status == CFE_SUCCESS)
     {
-        /* Obtain a pointer to registry information about specified table */
-        RegRecPtr = CFE_TBL_TxnRegRec(&Txn);
+        /* Check if there is already a validation request pending */
+        ValResultPtr = CFE_TBL_TxnCheckValidationRequest(&Txn);
+        if (ValResultPtr == NULL)
+        {
+            ValResultPtr = CFE_TBL_TxnSetupValidationRequest(&Txn, CmdPtr->ActiveTableFlag);
+
+            /* The above might have validated directly or set up for the application to do the validation
+             * at the next call to CFE_TBL_Manage().  If it is the latter, a debug event is generated to
+             * indicate that the deferred validation request is pending. */
+            CreatedRequest = (ValResultPtr != NULL && ValResultPtr->State != CFE_TBL_VALIDATION_PERFORMED);
+        }
+
         CFE_TBL_TxnFinish(&Txn);
 
-        /* Determine what data is to be validated */
-        SelectedBufferPtr = CFE_TBL_GetSelectedBuffer(RegRecPtr, CmdPtr->ActiveTableFlag);
-
-        if (SelectedBufferPtr == NULL)
+        if (ValResultPtr != NULL)
         {
-            CFE_EVS_SendEvent(CFE_TBL_NO_INACTIVE_BUFFER_ERR_EID, CFE_EVS_EventType_ERROR,
-                              "No Buffer for Table '%s' present", TableName);
-        }
-        else
-        {
-            /* If we have located the data to be validated, then proceed with notifying the application, if */
-            /* necessary, and computing the CRC value for the block of memory                               */
+            /* Increment Successful Command Counter */
+            CmdProcRet = CFE_TBL_CmdProcRet_INC_CMD_CTR;
 
-            /* Find a free Validation Response Block */
-            PendingValId = CFE_TBL_GetNextValResultBlock();
-            ValResultPtr = CFE_TBL_LocateValidationResultByID(CFE_TBL_VALRESULTID_C(PendingValId));
-            if (ValResultPtr != NULL)
+            /* If application requested notification by message, then do so */
+            if (CreatedRequest && CFE_TBL_SendNotificationMsg(CFE_TBL_TxnRegRec(&Txn)) == CFE_SUCCESS)
             {
-                /* Allocate this Validation Response Block */
-                ValResultPtr->State  = CFE_TBL_VALIDATION_PENDING;
-                ValResultPtr->Result = 0;
-                memcpy(ValResultPtr->TableName, TableName, CFE_TBL_MAX_FULL_NAME_LEN);
-
-                /* Compute the CRC on the specified table buffer */
-                CrcOfTable =
-                    CFE_ES_CalculateCRC(SelectedBufferPtr->BufferPtr, RegRecPtr->Size, 0, CFE_MISSION_ES_DEFAULT_CRC);
-
-                ValResultPtr->CrcOfTable   = CrcOfTable;
-                ValResultPtr->ActiveBuffer = (CmdPtr->ActiveTableFlag != 0);
-
-                CFE_TBL_ValidationResultSetUsed(ValResultPtr, PendingValId);
-
-                /* If owner has a validation function, then notify the  */
-                /* table owner that there is data to be validated       */
-                if (RegRecPtr->ValidationFuncPtr != NULL)
-                {
-                    if (CmdPtr->ActiveTableFlag)
-                    {
-                        RegRecPtr->ValidateActiveId = CFE_TBL_ValidationResultGetId(ValResultPtr);
-                    }
-                    else
-                    {
-                        RegRecPtr->ValidateInactiveId = CFE_TBL_ValidationResultGetId(ValResultPtr);
-                    }
-
-                    /* If application requested notification by message, then do so */
-                    if (CFE_TBL_SendNotificationMsg(RegRecPtr) == CFE_SUCCESS)
-                    {
-                        /* Notify ground that validation request has been made */
-                        CFE_EVS_SendEvent(CFE_TBL_VAL_REQ_MADE_INF_EID, CFE_EVS_EventType_DEBUG,
-                                          "Tbl Services issued validation request for '%s'", TableName);
-                    }
-
-                    /* Maintain statistic on number of validation requests given to applications */
-                    CFE_TBL_Global.NumValRequests++;
-                }
-                else
-                {
-                    /* If there isn't a validation function pointer, then the process is complete  */
-                    /* By setting this value, we are letting the Housekeeping process recognize it */
-                    /* as data to be sent to the ground in telemetry.                              */
-                    ValResultPtr->State = CFE_TBL_VALIDATION_PERFORMED;
-
-                    CFE_EVS_SendEvent(CFE_TBL_ASSUMED_VALID_INF_EID, CFE_EVS_EventType_INFORMATION,
-                                      "Tbl Services assumes '%s' is valid. No Validation Function has been registered",
-                                      TableName);
-                }
-
-                /* Increment Successful Command Counter */
-                ReturnCode = CFE_TBL_INC_CMD_CTR;
-            }
-            else
-            {
-                CFE_EVS_SendEvent(CFE_TBL_TOO_MANY_VALIDATIONS_ERR_EID, CFE_EVS_EventType_ERROR,
-                                  "Too many Table Validations have been requested");
+                /* Notify ground that validation request has been made */
+                CFE_EVS_SendEvent(CFE_TBL_VAL_REQ_MADE_INF_EID,
+                                  CFE_EVS_EventType_DEBUG,
+                                  "Tbl Services issued validation request for '%s'",
+                                  TableName);
             }
         }
     }
-    else /* Table could not be found in Registry */
-    {
-        CFE_EVS_SendEvent(CFE_TBL_NO_SUCH_TABLE_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Unable to locate '%s' in Table Registry", TableName);
-    }
 
-    return ReturnCode;
+    /* Send any events associated with this table validation request */
+    CFE_TBL_SendValidationEvents(&Txn);
+
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }
 
 /*----------------------------------------------------------------
@@ -896,76 +602,50 @@ int32 CFE_TBL_ValidateCmd(const CFE_TBL_ValidateCmd_t *data)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_ActivateCmd(const CFE_TBL_ActivateCmd_t *data)
+CFE_Status_t CFE_TBL_ActivateCmd(const CFE_TBL_ActivateCmd_t *data)
 {
-    CFE_TBL_CmdProcRet_t                 ReturnCode = CFE_TBL_INC_ERR_CTR; /* Assume failure */
-    int16                                RegIndex;
+    CFE_TBL_CmdProcRet_t                 CmdProcRet;
     const CFE_TBL_ActivateCmd_Payload_t *CmdPtr = &data->Payload;
     char                                 TableName[CFE_TBL_MAX_FULL_NAME_LEN];
-    CFE_TBL_RegistryRec_t *              RegRecPtr;
-    bool                                 ValidationStatus;
+    CFE_TBL_TxnState_t                   Txn;
+    int32                                Status;
+    CFE_TBL_LoadBuff_t                  *ActivatedBufPtr;
+
+    CmdProcRet = CFE_TBL_CmdProcRet_INC_ERR_CTR; /* Assume failure */
 
     /* Make sure all strings are null terminated before attempting to process them */
     CFE_SB_MessageStringGet(TableName, (char *)CmdPtr->TableName, NULL, sizeof(TableName), sizeof(CmdPtr->TableName));
 
     /* Before doing anything, lets make sure the table that is to be dumped exists */
-    RegIndex = CFE_TBL_FindTableInRegistry(TableName);
-
-    if (RegIndex != CFE_TBL_NOT_FOUND)
+    Status = CFE_TBL_TxnStartFromName(&Txn, TableName, CFE_TBL_TxnContext_UNDEFINED);
+    if (Status == CFE_SUCCESS)
     {
-        /* Obtain a pointer to registry information about specified table */
-        RegRecPtr = &CFE_TBL_Global.Registry[RegIndex];
+        ActivatedBufPtr = CFE_TBL_TxnSetupActivationRequest(&Txn);
 
-        if (RegRecPtr->DumpOnly)
+        CFE_TBL_TxnFinish(&Txn);
+
+        /* If application requested notification by message, then do so */
+        if (ActivatedBufPtr != NULL)
         {
-            CFE_EVS_SendEvent(CFE_TBL_ACTIVATE_DUMP_ONLY_ERR_EID, CFE_EVS_EventType_ERROR,
-                              "Illegal attempt to activate dump-only table '%s'", TableName);
-        }
-        else if (RegRecPtr->LoadInProgress != CFE_TBL_NO_LOAD_IN_PROGRESS)
-        {
-            /* Determine if the inactive buffer has been successfully validated or not */
-            if (RegRecPtr->DoubleBuffered)
+            if (CFE_TBL_SendNotificationMsg(CFE_TBL_TxnRegRec(&Txn)) == CFE_SUCCESS)
             {
-                ValidationStatus = RegRecPtr->Buffers[(1U - RegRecPtr->ActiveBufferIndex)].Validated;
-            }
-            else
-            {
-                ValidationStatus = CFE_TBL_Global.LoadBuffs[RegRecPtr->LoadInProgress].Validated;
+                CFE_EVS_SendEvent(CFE_TBL_LOAD_PEND_REQ_INF_EID,
+                                  CFE_EVS_EventType_DEBUG,
+                                  "Tbl Services notifying App that '%s' has a load pending",
+                                  TableName);
             }
 
-            if (ValidationStatus == true)
-            {
-                CFE_TBL_Global.Registry[RegIndex].LoadPending = true;
-
-                /* If application requested notification by message, then do so */
-                if (CFE_TBL_SendNotificationMsg(RegRecPtr) == CFE_SUCCESS)
-                {
-                    CFE_EVS_SendEvent(CFE_TBL_LOAD_PEND_REQ_INF_EID, CFE_EVS_EventType_DEBUG,
-                                      "Tbl Services notifying App that '%s' has a load pending", TableName);
-                }
-
-                /* Increment Successful Command Counter */
-                ReturnCode = CFE_TBL_INC_CMD_CTR;
-            }
-            else
-            {
-                CFE_EVS_SendEvent(CFE_TBL_UNVALIDATED_ERR_EID, CFE_EVS_EventType_ERROR,
-                                  "Cannot activate table '%s'. Inactive image not Validated", TableName);
-            }
+            /* Increment Successful Command Counter */
+            CmdProcRet = CFE_TBL_CmdProcRet_INC_CMD_CTR;
         }
-        else
-        {
-            CFE_EVS_SendEvent(CFE_TBL_ACTIVATE_ERR_EID, CFE_EVS_EventType_ERROR,
-                              "Cannot activate table '%s'. No Inactive image available", TableName);
-        }
-    }
-    else /* Table could not be found in Registry */
-    {
-        CFE_EVS_SendEvent(CFE_TBL_NO_SUCH_TABLE_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Unable to locate '%s' in Table Registry", TableName);
+
+        CFE_TBL_TxnFinish(&Txn);
     }
 
-    return ReturnCode;
+    /* Send any events associated with this table activation request */
+    CFE_TBL_SendActivationEvents(&Txn);
+
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }
 
 /*----------------------------------------------------------------
@@ -977,7 +657,8 @@ int32 CFE_TBL_ActivateCmd(const CFE_TBL_ActivateCmd_t *data)
 bool CFE_TBL_DumpRegistryGetter(void *Meta, uint32 RecordNum, void **Buffer, size_t *BufSize)
 {
     CFE_TBL_RegDumpStateInfo_t *StatePtr = (CFE_TBL_RegDumpStateInfo_t *)Meta;
-    CFE_TBL_RegistryRec_t *     RegRecPtr;
+    CFE_TBL_RegistryRec_t      *RegRecPtr;
+    CFE_TBL_LoadBuff_t         *BufferPtr;
     CFE_ES_AppId_t              OwnerAppId;
     uint32                      NumUsers;
     bool                        IsValidEntry;
@@ -994,48 +675,46 @@ bool CFE_TBL_DumpRegistryGetter(void *Meta, uint32 RecordNum, void **Buffer, siz
         CFE_TBL_LockRegistry();
 
         /* Check to see if the Registry entry is empty */
-        if (!CFE_RESOURCEID_TEST_EQUAL(RegRecPtr->OwnerAppId, CFE_TBL_NOT_OWNED) ||
-            CFE_TBL_HandleLinkIsAttached(&RegRecPtr->AccessList))
+        if (CFE_TBL_RegRecIsUsed(RegRecPtr))
         {
             IsValidEntry = true;
             OwnerAppId   = RegRecPtr->OwnerAppId;
 
             /* Fill Registry Dump Record with relevant information */
-            StatePtr->DumpRecord.Size             = CFE_ES_MEMOFFSET_C(RegRecPtr->Size);
-            StatePtr->DumpRecord.TimeOfLastUpdate = RegRecPtr->TimeOfLastUpdate;
-            StatePtr->DumpRecord.LoadInProgress   = RegRecPtr->LoadInProgress;
-            StatePtr->DumpRecord.ValidationFunc   = (RegRecPtr->ValidationFuncPtr != NULL);
-            StatePtr->DumpRecord.TableLoadedOnce  = RegRecPtr->TableLoadedOnce;
-            StatePtr->DumpRecord.LoadPending      = RegRecPtr->LoadPending;
-            StatePtr->DumpRecord.DumpOnly         = RegRecPtr->DumpOnly;
-            StatePtr->DumpRecord.DoubleBuffered   = RegRecPtr->DoubleBuffered;
-            StatePtr->DumpRecord.FileTime         = RegRecPtr->Buffers[RegRecPtr->ActiveBufferIndex].FileTime;
-            StatePtr->DumpRecord.Crc              = RegRecPtr->Buffers[RegRecPtr->ActiveBufferIndex].Crc;
-            StatePtr->DumpRecord.CriticalTable    = RegRecPtr->CriticalTable;
+            StatePtr->DumpRecord.Size             = CFE_ES_MEMOFFSET_C(CFE_TBL_RegRecGetSize(RegRecPtr));
+            StatePtr->DumpRecord.TimeOfLastUpdate = CFE_TBL_RegRecGetLastUpdateTime(RegRecPtr);
+            StatePtr->DumpRecord.ValidationFunc   = (CFE_TBL_RegRecGetValidationFunc(RegRecPtr) != NULL);
+            StatePtr->DumpRecord.TableLoadedOnce  = CFE_TBL_RegRecIsTableLoaded(RegRecPtr);
+            StatePtr->DumpRecord.LoadPending      = CFE_TBL_RegRecIsPendingActivation(RegRecPtr);
+            StatePtr->DumpRecord.DumpOnly         = CFE_TBL_RegRecGetConfig(RegRecPtr)->DumpOnly;
+            StatePtr->DumpRecord.DoubleBuffered   = CFE_TBL_RegRecGetConfig(RegRecPtr)->DoubleBuffered;
+            StatePtr->DumpRecord.CriticalTable    = CFE_TBL_RegRecGetConfig(RegRecPtr)->Critical;
 
-            /* Convert LoadInProgress flag into more meaningful information */
-            /* When a load is in progress, identify which buffer is being used as the inactive buffer */
-            if (StatePtr->DumpRecord.LoadInProgress != CFE_TBL_NO_LOAD_IN_PROGRESS)
+            /* Convert LoadInProgress ID into historically-compatible integer value */
+            StatePtr->DumpRecord.LoadInProgress =
+                CFE_TBL_LoadBuffIdToTlmIndex(CFE_TBL_RegRecGetLoadInProgress(RegRecPtr));
+
+            /* Note that the active buffer may be NULL if the table was never loaded */
+            BufferPtr = CFE_TBL_GetActiveBuffer(RegRecPtr);
+            if (BufferPtr == NULL)
             {
-                if (StatePtr->DumpRecord.DoubleBuffered)
-                {
-                    /* For double buffered tables, the value of LoadInProgress, when a load is actually in progress, */
-                    /* should identify either buffer #0 or buffer #1.  Convert these to enumerated value for ground  */
-                    /* display.  LoadInProgress = -2 means Buffer #1, LoadInProgress = -3 means Buffer #0.           */
-                    StatePtr->DumpRecord.LoadInProgress = StatePtr->DumpRecord.LoadInProgress - 3;
-                }
-                /* For single buffered tables, the value of LoadInProgress, when a load is actually in progress,     */
-                /* indicates which shared buffer is allocated for the inactive buffer.  Since the number of inactive */
-                /* buffers is a platform configuration parameter, then 0 on up merely identifies the buffer number.  */
-                /* No translation is necessary for single buffered tables.                                           */
+                StatePtr->DumpRecord.FileTime = CFE_TIME_ZERO_VALUE;
+                StatePtr->DumpRecord.Crc      = 0;
+            }
+            else
+            {
+                StatePtr->DumpRecord.FileTime = BufferPtr->FileTime;
+                StatePtr->DumpRecord.Crc      = BufferPtr->Crc;
             }
 
-            strncpy(StatePtr->DumpRecord.Name, RegRecPtr->Name, sizeof(StatePtr->DumpRecord.Name) - 1);
-            StatePtr->DumpRecord.Name[sizeof(StatePtr->DumpRecord.Name) - 1] = 0;
-
-            strncpy(StatePtr->DumpRecord.LastFileLoaded, RegRecPtr->LastFileLoaded,
-                    sizeof(StatePtr->DumpRecord.LastFileLoaded) - 1);
-            StatePtr->DumpRecord.LastFileLoaded[sizeof(StatePtr->DumpRecord.LastFileLoaded) - 1] = 0;
+            CFE_SB_MessageStringSet(StatePtr->DumpRecord.Name,
+                                    CFE_TBL_RegRecGetName(RegRecPtr),
+                                    sizeof(StatePtr->DumpRecord.Name),
+                                    -1);
+            CFE_SB_MessageStringSet(StatePtr->DumpRecord.LastFileLoaded,
+                                    CFE_TBL_RegRecGetLastFileLoaded(RegRecPtr),
+                                    sizeof(StatePtr->DumpRecord.LastFileLoaded),
+                                    -1);
 
             /* Walk the access descriptor list to determine the number of users */
 
@@ -1086,8 +765,12 @@ bool CFE_TBL_DumpRegistryGetter(void *Meta, uint32 RecordNum, void **Buffer, siz
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-void CFE_TBL_DumpRegistryEventHandler(void *Meta, CFE_FS_FileWriteEvent_t Event, int32 Status, uint32 RecordNum,
-                                      size_t BlockSize, size_t Position)
+void CFE_TBL_DumpRegistryEventHandler(void                   *Meta,
+                                      CFE_FS_FileWriteEvent_t Event,
+                                      int32                   Status,
+                                      uint32                  RecordNum,
+                                      size_t                  BlockSize,
+                                      size_t                  Position)
 {
     CFE_TBL_RegDumpStateInfo_t *StatePtr = (CFE_TBL_RegDumpStateInfo_t *)Meta;
 
@@ -1103,37 +786,51 @@ void CFE_TBL_DumpRegistryEventHandler(void *Meta, CFE_FS_FileWriteEvent_t Event,
         case CFE_FS_FileWriteEvent_COMPLETE:
             if (StatePtr->FileExisted)
             {
-                CFE_EVS_SendEventWithAppID(CFE_TBL_OVERWRITE_REG_DUMP_INF_EID, CFE_EVS_EventType_DEBUG,
+                CFE_EVS_SendEventWithAppID(CFE_TBL_OVERWRITE_REG_DUMP_INF_EID,
+                                           CFE_EVS_EventType_DEBUG,
                                            CFE_TBL_Global.TableTaskAppId,
                                            "Successfully overwrote '%s' with Table Registry:Size=%d,Entries=%d",
-                                           StatePtr->FileWrite.FileName, (int)Position, (int)RecordNum);
+                                           StatePtr->FileWrite.FileName,
+                                           (int)Position,
+                                           (int)RecordNum);
             }
             else
             {
-                CFE_EVS_SendEventWithAppID(CFE_TBL_WRITE_REG_DUMP_INF_EID, CFE_EVS_EventType_DEBUG,
+                CFE_EVS_SendEventWithAppID(CFE_TBL_WRITE_REG_DUMP_INF_EID,
+                                           CFE_EVS_EventType_DEBUG,
                                            CFE_TBL_Global.TableTaskAppId,
                                            "Successfully dumped Table Registry to '%s':Size=%d,Entries=%d",
-                                           StatePtr->FileWrite.FileName, (int)Position, (int)RecordNum);
+                                           StatePtr->FileWrite.FileName,
+                                           (int)Position,
+                                           (int)RecordNum);
             }
             break;
 
         case CFE_FS_FileWriteEvent_RECORD_WRITE_ERROR:
-            CFE_EVS_SendEventWithAppID(CFE_TBL_WRITE_TBL_REG_ERR_EID, CFE_EVS_EventType_ERROR,
-                                       CFE_TBL_Global.TableTaskAppId, "Error writing Registry to '%s', Status=0x%08X",
-                                       StatePtr->FileWrite.FileName, (unsigned int)Status);
+            CFE_EVS_SendEventWithAppID(CFE_TBL_WRITE_TBL_REG_ERR_EID,
+                                       CFE_EVS_EventType_ERROR,
+                                       CFE_TBL_Global.TableTaskAppId,
+                                       "Error writing Registry to '%s', Status=0x%08X",
+                                       StatePtr->FileWrite.FileName,
+                                       (unsigned int)Status);
             break;
 
         case CFE_FS_FileWriteEvent_HEADER_WRITE_ERROR:
-            CFE_EVS_SendEventWithAppID(CFE_TBL_WRITE_CFE_HDR_ERR_EID, CFE_EVS_EventType_ERROR,
+            CFE_EVS_SendEventWithAppID(CFE_TBL_WRITE_CFE_HDR_ERR_EID,
+                                       CFE_EVS_EventType_ERROR,
                                        CFE_TBL_Global.TableTaskAppId,
                                        "Error writing cFE File Header to '%s', Status=0x%08X",
-                                       StatePtr->FileWrite.FileName, (unsigned int)Status);
+                                       StatePtr->FileWrite.FileName,
+                                       (unsigned int)Status);
             break;
 
         case CFE_FS_FileWriteEvent_CREATE_ERROR:
-            CFE_EVS_SendEventWithAppID(CFE_TBL_CREATING_DUMP_FILE_ERR_EID, CFE_EVS_EventType_ERROR,
-                                       CFE_TBL_Global.TableTaskAppId, "Error creating dump file '%s', Status=0x%08X",
-                                       StatePtr->FileWrite.FileName, (unsigned int)Status);
+            CFE_EVS_SendEventWithAppID(CFE_TBL_CREATING_DUMP_FILE_ERR_EID,
+                                       CFE_EVS_EventType_ERROR,
+                                       CFE_TBL_Global.TableTaskAppId,
+                                       "Error creating dump file '%s', Status=0x%08X",
+                                       StatePtr->FileWrite.FileName,
+                                       (unsigned int)Status);
             break;
 
         default:
@@ -1148,14 +845,16 @@ void CFE_TBL_DumpRegistryEventHandler(void *Meta, CFE_FS_FileWriteEvent_t Event,
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_DumpRegistryCmd(const CFE_TBL_DumpRegistryCmd_t *data)
+CFE_Status_t CFE_TBL_DumpRegistryCmd(const CFE_TBL_DumpRegistryCmd_t *data)
 {
-    CFE_TBL_CmdProcRet_t                     ReturnCode = CFE_TBL_INC_ERR_CTR; /* Assume failure */
+    CFE_TBL_CmdProcRet_t                     CmdProcRet;
     int32                                    Status;
     const CFE_TBL_DumpRegistryCmd_Payload_t *CmdPtr = &data->Payload;
     os_fstat_t                               FileStat;
 
     CFE_TBL_RegDumpStateInfo_t *StatePtr;
+
+    CmdProcRet = CFE_TBL_CmdProcRet_INC_ERR_CTR; /* Assume failure */
 
     StatePtr = &CFE_TBL_Global.RegDumpState;
 
@@ -1175,8 +874,10 @@ int32 CFE_TBL_DumpRegistryCmd(const CFE_TBL_DumpRegistryCmd_t *data)
         /*
         ** Copy the filename into local buffer with default name/path/extension if not specified
         */
-        Status = CFE_FS_ParseInputFileNameEx(StatePtr->FileWrite.FileName, CmdPtr->DumpFilename,
-                                             sizeof(StatePtr->FileWrite.FileName), sizeof(CmdPtr->DumpFilename),
+        Status = CFE_FS_ParseInputFileNameEx(StatePtr->FileWrite.FileName,
+                                             CmdPtr->DumpFilename,
+                                             sizeof(StatePtr->FileWrite.FileName),
+                                             sizeof(CmdPtr->DumpFilename),
                                              CFE_PLATFORM_TBL_DEFAULT_REG_DUMP_FILE,
                                              CFE_FS_GetDefaultMountPoint(CFE_FS_FileCategory_BINARY_DATA_DUMP),
                                              CFE_FS_GetDefaultExtension(CFE_FS_FileCategory_BINARY_DATA_DUMP));
@@ -1195,12 +896,12 @@ int32 CFE_TBL_DumpRegistryCmd(const CFE_TBL_DumpRegistryCmd_t *data)
             if (Status == CFE_SUCCESS)
             {
                 /* Increment the TBL generic command counter (successfully queued for background job) */
-                ReturnCode = CFE_TBL_INC_CMD_CTR;
+                CmdProcRet = CFE_TBL_CmdProcRet_INC_CMD_CTR;
             }
         }
     }
 
-    return ReturnCode;
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }
 
 /*----------------------------------------------------------------
@@ -1209,37 +910,44 @@ int32 CFE_TBL_DumpRegistryCmd(const CFE_TBL_DumpRegistryCmd_t *data)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_SendRegistryCmd(const CFE_TBL_SendRegistryCmd_t *data)
+CFE_Status_t CFE_TBL_SendRegistryCmd(const CFE_TBL_SendRegistryCmd_t *data)
 {
-    CFE_TBL_CmdProcRet_t                     ReturnCode = CFE_TBL_INC_ERR_CTR; /* Assume failure */
-    int16                                    RegIndex;
+    CFE_TBL_CmdProcRet_t                     CmdProcRet;
     const CFE_TBL_SendRegistryCmd_Payload_t *CmdPtr = &data->Payload;
     char                                     TableName[CFE_TBL_MAX_FULL_NAME_LEN];
+    CFE_TBL_TxnState_t                       Txn;
+    CFE_Status_t                             Status;
+
+    CmdProcRet = CFE_TBL_CmdProcRet_INC_ERR_CTR; /* Assume failure */
 
     /* Make sure all strings are null terminated before attempting to process them */
     CFE_SB_MessageStringGet(TableName, (char *)CmdPtr->TableName, NULL, sizeof(TableName), sizeof(CmdPtr->TableName));
 
     /* Before doing anything, lets make sure the table registry entry that is to be telemetered exists */
-    RegIndex = CFE_TBL_FindTableInRegistry(TableName);
-
-    if (RegIndex != CFE_TBL_NOT_FOUND)
+    Status = CFE_TBL_TxnStartFromName(&Txn, TableName, CFE_TBL_TxnContext_UNDEFINED);
+    if (Status == CFE_SUCCESS)
     {
         /* Change the index used to identify what data is to be telemetered */
-        CFE_TBL_Global.HkTlmTblRegIndex = RegIndex;
+        CFE_TBL_Global.HkTlmTblRegId = CFE_TBL_TxnRegId(&Txn);
+        CFE_TBL_TxnFinish(&Txn);
 
-        CFE_EVS_SendEvent(CFE_TBL_TLM_REG_CMD_INF_EID, CFE_EVS_EventType_DEBUG,
-                          "Table Registry entry for '%s' will be telemetered", TableName);
+        CFE_EVS_SendEvent(CFE_TBL_TLM_REG_CMD_INF_EID,
+                          CFE_EVS_EventType_DEBUG,
+                          "Table Registry entry for '%s' will be telemetered",
+                          TableName);
 
         /* Increment Successful Command Counter */
-        ReturnCode = CFE_TBL_INC_CMD_CTR;
+        CmdProcRet = CFE_TBL_CmdProcRet_INC_CMD_CTR;
     }
     else /* Table could not be found in Registry */
     {
-        CFE_EVS_SendEvent(CFE_TBL_NO_SUCH_TABLE_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Unable to locate '%s' in Table Registry", TableName);
+        CFE_EVS_SendEvent(CFE_TBL_NO_SUCH_TABLE_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Unable to locate '%s' in Table Registry",
+                          TableName);
     }
 
-    return ReturnCode;
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }
 
 /*----------------------------------------------------------------
@@ -1250,13 +958,16 @@ int32 CFE_TBL_SendRegistryCmd(const CFE_TBL_SendRegistryCmd_t *data)
  *-----------------------------------------------------------------*/
 int32 CFE_TBL_DeleteCDSCmd(const CFE_TBL_DeleteCDSCmd_t *data)
 {
-    CFE_TBL_CmdProcRet_t               ReturnCode = CFE_TBL_INC_ERR_CTR; /* Assume failure */
-    const CFE_TBL_DelCDSCmd_Payload_t *CmdPtr     = &data->Payload;
+    CFE_TBL_CmdProcRet_t               CmdProcRet;
+    const CFE_TBL_DelCDSCmd_Payload_t *CmdPtr = &data->Payload;
     char                               TableName[CFE_TBL_MAX_FULL_NAME_LEN];
-    CFE_TBL_CritRegRec_t *             CritRegRecPtr = NULL;
+    CFE_TBL_CritRegRec_t              *CritRegRecPtr;
+    CFE_TBL_CritRegRec_t              *LocalPtr;
     uint32                             i;
-    int16                              RegIndex;
+    CFE_TBL_RegId_t                    RegIndex;
     int32                              Status;
+
+    CmdProcRet = CFE_TBL_CmdProcRet_INC_ERR_CTR; /* Assume failure */
 
     /* Make sure all strings are null terminated before attempting to process them */
     CFE_SB_MessageStringGet(TableName, (char *)CmdPtr->TableName, NULL, sizeof(TableName), sizeof(CmdPtr->TableName));
@@ -1264,16 +975,19 @@ int32 CFE_TBL_DeleteCDSCmd(const CFE_TBL_DeleteCDSCmd_t *data)
     /* Before doing anything, lets make sure the table is no longer in the registry */
     /* This would imply that the owning application has been terminated and that it */
     /* is safe to delete the associated critical table image in the CDS. */
-    RegIndex = CFE_TBL_FindTableInRegistry(TableName);
+    RegIndex      = CFE_TBL_FindTableInRegistry(TableName);
+    CritRegRecPtr = NULL;
 
-    if (RegIndex == CFE_TBL_NOT_FOUND)
+    if (!CFE_TBL_REGID_IS_VALID(RegIndex))
     {
         /* Find table in the Critical Table Registry */
         for (i = 0; i < CFE_PLATFORM_TBL_MAX_CRITICAL_TABLES; i++)
         {
-            if (strncmp(CFE_TBL_Global.CritReg[i].Name, TableName, CFE_TBL_MAX_FULL_NAME_LEN) == 0)
+            LocalPtr = &CFE_TBL_Global.CritReg[i];
+
+            if (strncmp(LocalPtr->Name, TableName, CFE_TBL_MAX_FULL_NAME_LEN) == 0)
             {
-                CritRegRecPtr = &CFE_TBL_Global.CritReg[i];
+                CritRegRecPtr = LocalPtr;
                 break;
             }
         }
@@ -1284,50 +998,63 @@ int32 CFE_TBL_DeleteCDSCmd(const CFE_TBL_DeleteCDSCmd_t *data)
 
             if (Status == CFE_ES_CDS_WRONG_TYPE_ERR)
             {
-                CFE_EVS_SendEvent(CFE_TBL_NOT_CRITICAL_TBL_ERR_EID, CFE_EVS_EventType_ERROR,
+                CFE_EVS_SendEvent(CFE_TBL_NOT_CRITICAL_TBL_ERR_EID,
+                                  CFE_EVS_EventType_ERROR,
                                   "Table '%s' is in Critical Table Registry but CDS is not tagged as a table",
                                   TableName);
             }
             else if (Status == CFE_ES_CDS_OWNER_ACTIVE_ERR)
             {
-                CFE_EVS_SendEvent(CFE_TBL_CDS_OWNER_ACTIVE_ERR_EID, CFE_EVS_EventType_ERROR,
-                                  "CDS '%s' owning app is still active", TableName);
+                CFE_EVS_SendEvent(CFE_TBL_CDS_OWNER_ACTIVE_ERR_EID,
+                                  CFE_EVS_EventType_ERROR,
+                                  "CDS '%s' owning app is still active",
+                                  TableName);
             }
             else if (Status == CFE_ES_ERR_NAME_NOT_FOUND)
             {
-                CFE_EVS_SendEvent(CFE_TBL_CDS_NOT_FOUND_ERR_EID, CFE_EVS_EventType_ERROR,
-                                  "Unable to locate '%s' in CDS Registry", TableName);
+                CFE_EVS_SendEvent(CFE_TBL_CDS_NOT_FOUND_ERR_EID,
+                                  CFE_EVS_EventType_ERROR,
+                                  "Unable to locate '%s' in CDS Registry",
+                                  TableName);
             }
             else if (Status != CFE_SUCCESS)
             {
-                CFE_EVS_SendEvent(CFE_TBL_CDS_DELETE_ERR_EID, CFE_EVS_EventType_ERROR,
-                                  "Error while deleting '%s' from CDS, See SysLog.(Err=0x%08X)", TableName,
+                CFE_EVS_SendEvent(CFE_TBL_CDS_DELETE_ERR_EID,
+                                  CFE_EVS_EventType_ERROR,
+                                  "Error while deleting '%s' from CDS, See SysLog.(Err=0x%08X)",
+                                  TableName,
                                   (unsigned int)Status);
             }
             else
             {
-                CFE_EVS_SendEvent(CFE_TBL_CDS_DELETED_INFO_EID, CFE_EVS_EventType_INFORMATION,
-                                  "Successfully removed '%s' from CDS", TableName);
+                CFE_EVS_SendEvent(CFE_TBL_CDS_DELETED_INFO_EID,
+                                  CFE_EVS_EventType_INFORMATION,
+                                  "Successfully removed '%s' from CDS",
+                                  TableName);
 
                 /* Free the entry in the Critical Table Registry */
                 CritRegRecPtr->CDSHandle = CFE_ES_CDS_BAD_HANDLE;
 
                 /* Increment Successful Command Counter */
-                ReturnCode = CFE_TBL_INC_CMD_CTR;
+                CmdProcRet = CFE_TBL_CmdProcRet_INC_CMD_CTR;
             }
         }
         else
         {
-            CFE_EVS_SendEvent(CFE_TBL_NOT_IN_CRIT_REG_ERR_EID, CFE_EVS_EventType_ERROR,
-                              "Table '%s' is not found in Critical Table Registry", TableName);
+            CFE_EVS_SendEvent(CFE_TBL_NOT_IN_CRIT_REG_ERR_EID,
+                              CFE_EVS_EventType_ERROR,
+                              "Table '%s' is not found in Critical Table Registry",
+                              TableName);
         }
     }
     else /* Table was found in Registry */
     {
-        CFE_EVS_SendEvent(CFE_TBL_IN_REGISTRY_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "'%s' found in Table Registry. CDS cannot be deleted until table is unregistered", TableName);
+        CFE_EVS_SendEvent(CFE_TBL_IN_REGISTRY_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "'%s' found in Table Registry. CDS cannot be deleted until table is unregistered",
+                          TableName);
     }
-    return ReturnCode;
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }
 
 /*----------------------------------------------------------------
@@ -1336,13 +1063,15 @@ int32 CFE_TBL_DeleteCDSCmd(const CFE_TBL_DeleteCDSCmd_t *data)
  * See description in header file for argument/return detail
  *
  *-----------------------------------------------------------------*/
-int32 CFE_TBL_AbortLoadCmd(const CFE_TBL_AbortLoadCmd_t *data)
+CFE_Status_t CFE_TBL_AbortLoadCmd(const CFE_TBL_AbortLoadCmd_t *data)
 {
-    CFE_TBL_CmdProcRet_t                  ReturnCode = CFE_TBL_INC_ERR_CTR; /* Assume failure */
-    int16                                 RegIndex;
+    CFE_TBL_CmdProcRet_t                  CmdProcRet;
+    CFE_TBL_RegId_t                       RegIndex;
     const CFE_TBL_AbortLoadCmd_Payload_t *CmdPtr = &data->Payload;
-    CFE_TBL_RegistryRec_t *               RegRecPtr;
+    CFE_TBL_RegistryRec_t                *RegRecPtr;
     char                                  TableName[CFE_TBL_MAX_FULL_NAME_LEN];
+
+    CmdProcRet = CFE_TBL_CmdProcRet_INC_ERR_CTR; /* Assume failure */
 
     /* Make sure all strings are null terminated before attempting to process them */
     CFE_SB_MessageStringGet(TableName, (char *)CmdPtr->TableName, NULL, sizeof(TableName), sizeof(CmdPtr->TableName));
@@ -1350,57 +1079,36 @@ int32 CFE_TBL_AbortLoadCmd(const CFE_TBL_AbortLoadCmd_t *data)
     /* Before doing anything, lets make sure the table registry entry that is to be telemetered exists */
     RegIndex = CFE_TBL_FindTableInRegistry(TableName);
 
-    if (RegIndex != CFE_TBL_NOT_FOUND)
+    if (CFE_TBL_REGID_IS_VALID(RegIndex))
     {
         /* Make a pointer to simplify code look and to remove redundant indexing into registry */
-        RegRecPtr = &CFE_TBL_Global.Registry[RegIndex];
+        RegRecPtr = CFE_TBL_LocateRegRecByID(RegIndex);
 
         /* Check to make sure a load was in progress before trying to abort it */
-        /* NOTE: LoadInProgress contains index of buffer when dumping a dump-only table */
+        /* NOTE: NextBufferId contains index of buffer when dumping a dump-only table */
         /* so we must ensure the table is not a dump-only table, otherwise, we would be aborting a dump */
-        if ((RegRecPtr->LoadInProgress != CFE_TBL_NO_LOAD_IN_PROGRESS) && (!RegRecPtr->DumpOnly))
+        if (CFE_TBL_RegRecIsLoadInProgress(RegRecPtr) && !CFE_TBL_RegRecGetConfig(RegRecPtr)->DumpOnly)
         {
             CFE_TBL_AbortLoad(RegRecPtr);
 
             /* Increment Successful Command Counter */
-            ReturnCode = CFE_TBL_INC_CMD_CTR;
+            CmdProcRet = CFE_TBL_CmdProcRet_INC_CMD_CTR;
         }
         else
         {
-            CFE_EVS_SendEvent(CFE_TBL_LOAD_ABORT_ERR_EID, CFE_EVS_EventType_ERROR,
-                              "Cannot abort load of '%s'. No load started.", TableName);
+            CFE_EVS_SendEvent(CFE_TBL_LOAD_ABORT_ERR_EID,
+                              CFE_EVS_EventType_ERROR,
+                              "Cannot abort load of '%s'. No load started.",
+                              TableName);
         }
     }
     else /* Table could not be found in Registry */
     {
-        CFE_EVS_SendEvent(CFE_TBL_NO_SUCH_TABLE_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Unable to locate '%s' in Table Registry", TableName);
+        CFE_EVS_SendEvent(CFE_TBL_NO_SUCH_TABLE_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Unable to locate '%s' in Table Registry",
+                          TableName);
     }
 
-    return ReturnCode;
-}
-
-/*----------------------------------------------------------------
- *
- * Application-scope internal function
- * See description in header file for argument/return detail
- *
- *-----------------------------------------------------------------*/
-void CFE_TBL_AbortLoad(CFE_TBL_RegistryRec_t *RegRecPtr)
-{
-    /* The ground has aborted the load, free the working buffer for another attempt */
-    if (!RegRecPtr->DoubleBuffered)
-    {
-        /* For single buffered tables, freeing shared buffer entails resetting flag */
-        CFE_TBL_Global.LoadBuffs[RegRecPtr->LoadInProgress].Taken = false;
-    }
-
-    /* For double buffered tables, freeing buffer is simple */
-    RegRecPtr->LoadInProgress = CFE_TBL_NO_LOAD_IN_PROGRESS;
-
-    /* Make sure the load was not already pending */
-    RegRecPtr->LoadPending = false;
-
-    CFE_EVS_SendEvent(CFE_TBL_LOAD_ABORT_INF_EID, CFE_EVS_EventType_INFORMATION, "Table Load Aborted for '%s'",
-                      RegRecPtr->Name);
+    return CFE_TBL_TranslateCmdProcRet(CmdProcRet);
 }

@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -56,6 +56,16 @@
 #endif
 
 /*
+ * If the CMake build didn't provide a TA affinity table, default to NULL.
+ * Otherwise, declare the extern array that the mission config provided.
+ */
+#ifndef CFE_TA_AFFINITY_TABLE_PTR
+#define CFE_TA_AFFINITY_TABLE_PTR NULL
+#else
+extern const char CFE_TA_AFFINITY_TABLE_PTR[];
+#endif
+
+/*
  * Many configdata items are instantiated by the
  * build system, where it generates a .c file containing
  * the data, which is then compiled and linked with this file.
@@ -87,6 +97,14 @@ extern CFE_ConfigName_t CFE_CORE_MODULE_LIST[];
  * needing any support from the OS dynamic loader subsystem.
  */
 extern CFE_ConfigName_t CFE_STATIC_APP_LIST[];
+
+/**
+ * A NULL terminated list of CFS core modules and their
+ * associated early init, entry point, and cleanup routines
+ *
+ * This replaces the former hardcoded objtab list in ES
+ */
+extern const Target_ObjectTable_t *const CFE_CORE_MODULE_OBJTAB[];
 
 /**
  * A NULL terminated key-value table containing certain environment information
@@ -126,14 +144,14 @@ extern CFE_ConfigKeyValue_t CFE_MODULE_VERSION_TABLE[];
  */
 extern CFE_StaticModuleLoadEntry_t CFE_PSP_MODULE_LIST[];
 
-#ifdef CFE_EDS_ENABLED_BUILD
+#ifdef CFE_EDS_ENABLED
 
 #include "cfe_mission_eds_parameters.h"
 #include "cfe_mission_eds_interface_parameters.h"
 
 #define CFE_SB_INTF_DB_PTR &CFE_SOFTWAREBUS_INTERFACE
 
-#endif /* CFE_EDS_ENABLED_BUILD */
+#endif /* CFE_EDS_ENABLED */
 
 /*
  * Determine the proper values for populating the EDS-related
@@ -160,10 +178,10 @@ extern CFE_StaticModuleLoadEntry_t CFE_PSP_MODULE_LIST[];
  */
 #ifdef CFE_EDS_LINK_MODE_LOCAL
 
-static EdsLib_DataTypeDB_t CFE_DYNAMIC_EDS_TABLE[EDS_MAX_DATASHEETS] = {NULL};
+static EdsLib_DataTypeDB_t CFE_DYNAMIC_EDS_TABLE[EDS_MAX_DATASHEETS] = { NULL };
 
-static EdsLib_DatabaseObject_t CFE_DYNAMIC_EDSDB_OBJECT = {.AppTableSize     = EDS_MAX_DATASHEETS,
-                                                           .DataTypeDB_Table = CFE_DYNAMIC_EDS_TABLE};
+static EdsLib_DatabaseObject_t CFE_DYNAMIC_EDSDB_OBJECT = { .AppTableSize     = EDS_MAX_DATASHEETS,
+                                                            .DataTypeDB_Table = CFE_DYNAMIC_EDS_TABLE };
 
 /* The object registered in config points at the local (empty) object */
 #define CFE_NONCONST_EDS_DB_PTR &CFE_DYNAMIC_EDSDB_OBJECT
@@ -249,9 +267,10 @@ Target_ConfigData GLOBAL_CONFIGDATA = {
     .BuildEnvironment        = CFE_BUILD_ENV_TABLE,
     .ModuleVersionList       = CFE_MODULE_VERSION_TABLE,
     .CoreModuleList          = CFE_CORE_MODULE_LIST,
+    .CoreObjectTable         = CFE_CORE_MODULE_OBJTAB,
     .StaticAppList           = CFE_STATIC_APP_LIST,
     .EdsDb                   = CFE_CONST_EDS_DB_PTR,
     .DynamicEdsDb            = CFE_NONCONST_EDS_DB_PTR,
-    .SbIntfDb                = CFE_SB_INTF_DB_PTR
+    .SbIntfDb                = CFE_SB_INTF_DB_PTR,
+    .TaAffinityTable         = CFE_TA_AFFINITY_TABLE_PTR
 };
-

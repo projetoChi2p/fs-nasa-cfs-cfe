@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -223,7 +223,8 @@ void TestSBMaxSubscriptions(void)
 
     /* The last pass should have returned CFE_SB_MAX_MSGS_MET */
     UtAssert_True(Status == CFE_SB_MAX_MSGS_MET,
-                  "CFE_SB_Subscribe(TestMsgId, PipeId1) (%ld) == CFE_SB_MAX_MSGS_MET (%ld)", (long)Status,
+                  "CFE_SB_Subscribe(TestMsgId, PipeId1) (%ld) == CFE_SB_MAX_MSGS_MET (%ld)",
+                  (long)Status,
                   (long)CFE_SB_MAX_MSGS_MET);
 
     /* Note this should also remove any subscriptions from the above loop */

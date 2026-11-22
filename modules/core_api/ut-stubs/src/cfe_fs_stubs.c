@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -135,7 +135,9 @@ void CFE_FS_InitHeader(CFE_FS_Header_t *Hdr, const char *Description, uint32 Sub
  * Generated stub function for CFE_FS_ParseInputFileName()
  * ----------------------------------------------------
  */
-int32 CFE_FS_ParseInputFileName(char *OutputBuffer, const char *InputName, size_t OutputBufSize,
+int32 CFE_FS_ParseInputFileName(char                 *OutputBuffer,
+                                const char           *InputName,
+                                size_t                OutputBufSize,
                                 CFE_FS_FileCategory_t FileCategory)
 {
     UT_GenStub_SetupReturnBuffer(CFE_FS_ParseInputFileName, int32);
@@ -155,8 +157,12 @@ int32 CFE_FS_ParseInputFileName(char *OutputBuffer, const char *InputName, size_
  * Generated stub function for CFE_FS_ParseInputFileNameEx()
  * ----------------------------------------------------
  */
-int32 CFE_FS_ParseInputFileNameEx(char *OutputBuffer, const char *InputBuffer, size_t OutputBufSize,
-                                  size_t InputBufSize, const char *DefaultInput, const char *DefaultPath,
+int32 CFE_FS_ParseInputFileNameEx(char       *OutputBuffer,
+                                  const char *InputBuffer,
+                                  size_t      OutputBufSize,
+                                  size_t      InputBufSize,
+                                  const char *DefaultInput,
+                                  const char *DefaultPath,
                                   const char *DefaultExtension)
 {
     UT_GenStub_SetupReturnBuffer(CFE_FS_ParseInputFileNameEx, int32);

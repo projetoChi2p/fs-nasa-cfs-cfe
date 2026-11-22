@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -32,8 +32,11 @@
 /* Setup function to register a table */
 void RegisterTestTable(void)
 {
-    UtAssert_INT32_EQ(CFE_TBL_Register(&CFE_FT_Global.TblHandle, CFE_FT_Global.TblName, sizeof(CFE_TEST_TestTable_t),
-                                       CFE_TBL_OPT_DEFAULT, NULL),
+    UtAssert_INT32_EQ(CFE_TBL_Register(&CFE_FT_Global.TblHandle,
+                                       CFE_FT_Global.TblName,
+                                       sizeof(CFE_TEST_TestTable_t),
+                                       CFE_TBL_OPT_DEFAULT,
+                                       NULL),
                       CFE_SUCCESS);
 }
 

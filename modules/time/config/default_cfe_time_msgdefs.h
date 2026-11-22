@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -19,12 +19,10 @@
 /**
  * @file
  *   Specification for the CFE Time Services (CFE_TIME) command and telemetry
- *   message constant definitions.
- *
- *  For CFE_TIME this is only the function/command code definitions
+ *   message payloads and constant definitions.
  */
-#ifndef CFE_TIME_MSGDEFS_H
-#define CFE_TIME_MSGDEFS_H
+#ifndef DEFAULT_CFE_TIME_MSGDEFS_H
+#define DEFAULT_CFE_TIME_MSGDEFS_H
 
 #include "common_types.h"
 #include "cfe_mission_cfg.h"
@@ -75,9 +73,9 @@ typedef struct CFE_TIME_StateCmd_Payload
  */
 typedef struct CFE_TIME_SourceCmd_Payload
 {
-    int16 TimeSource; /**< \brief #CFE_TIME_SourceSelect_INTERNAL=Internal Source,
+    CFE_TIME_SourceSelect_Enum_t TimeSource; /**< \brief #CFE_TIME_SourceSelect_INTERNAL=Internal Source,
                                   #CFE_TIME_SourceSelect_EXTERNAL=External Source   */
-                      /**< Selects either the "Internal" and "External" clock source */
+                                             /**< Selects either the "Internal" and "External" clock source */
 } CFE_TIME_SourceCmd_Payload_t;
 
 /**
@@ -85,9 +83,9 @@ typedef struct CFE_TIME_SourceCmd_Payload
  */
 typedef struct CFE_TIME_SignalCmd_Payload
 {
-    int16 ToneSource; /**< \brief #CFE_TIME_ToneSignalSelect_PRIMARY=Primary Source,
+    CFE_TIME_ToneSignalSelect_Enum_t ToneSource; /**< \brief #CFE_TIME_ToneSignalSelect_PRIMARY=Primary Source,
                                   #CFE_TIME_ToneSignalSelect_REDUNDANT=Redundant Source   */
-                      /**< Selects either the "Primary" or "Redundant" tone signal source */
+                                                 /**< Selects either the "Primary" or "Redundant" tone signal source */
 } CFE_TIME_SignalCmd_Payload_t;
 
 /**
@@ -137,10 +135,10 @@ typedef struct CFE_TIME_HousekeepingTlm_Payload
     /*
     ** Clock state flags and "as calculated" clock state...
     */
-    uint16 ClockStateFlags;                   /**< \cfetlmmnemonic \TIME_STATEFLG
-                                                   \brief State Flags */
-    CFE_TIME_ClockState_Enum_t ClockStateAPI; /**< \cfetlmmnemonic
-                              \TIME_APISTATE \brief API State */
+    uint16                     ClockStateFlags; /**< \cfetlmmnemonic \TIME_STATEFLG
+                                                     \brief State Flags */
+    CFE_TIME_ClockState_Enum_t ClockStateAPI;   /**< \cfetlmmnemonic
+                                \TIME_APISTATE \brief API State */
 
     /*
     ** Leap Seconds...
@@ -151,35 +149,22 @@ typedef struct CFE_TIME_HousekeepingTlm_Payload
     /*
     ** Current MET and STCF time values...
     */
-    uint32 SecondsMET; /**< \cfetlmmnemonic \TIME_METSECS
-                            \brief Current MET (seconds) */
-    uint32 SubsecsMET; /**< \cfetlmmnemonic \TIME_METSUBSECS
-                            \brief Current MET (sub-seconds) */
+    CFE_TIME_SysTime_t MET;  /**< \cfetlmmnemonic \TIME_MET \brief Current MET (seconds+subseconds) */
+    CFE_TIME_SysTime_t STCF; /**< \cfetlmmnemonic \TIME_STCF \brief Current STCF (seconds+subseconds) */
 
-    uint32 SecondsSTCF; /**< \cfetlmmnemonic \TIME_STCFSECS
-                             \brief Current STCF (seconds) */
-    uint32 SubsecsSTCF; /**< \cfetlmmnemonic \TIME_STCFSUBSECS
-                             \brief Current STCF (sub-seconds) */
+    /**
+     * \cfetlmmnemonic \TIME_ADJ
+     *
+     * \brief Current Adjustment Factor (seconds+subseconds)
+     *
+     * - In time server mode, the adjustment factor is to compensate for drift over time
+     *   This is known as the "1Hz STCF adjustment value" and is applied continuously during server operation
+     *
+     * - In time client mode, the adjustment factor is a compensation for transit delay from the server
+     *   This is known as the "Time at tone delay" and is applied to every time at tone update
+     */
+    CFE_TIME_SysTime_t AdjustmentFactor;
 
-/*
-** 1Hz STCF adjustment values (server only)...
-*/
-#if (CFE_PLATFORM_TIME_CFG_SERVER == true)
-    uint32 Seconds1HzAdj; /**< \cfetlmmnemonic \TIME_1HZADJSECS
-                               \brief Current 1 Hz SCTF adjustment (seconds) */
-    uint32 Subsecs1HzAdj; /**< \cfetlmmnemonic \TIME_1HZADJSSECS
-                               \brief Current 1 Hz SCTF adjustment (sub-seconds) */
-#endif
-
-/*
-** Time at tone delay values (client only)...
-*/
-#if (CFE_PLATFORM_TIME_CFG_CLIENT == true)
-    uint32 SecondsDelay; /**< \cfetlmmnemonic \TIME_1HZDLYSECS
-                              \brief Current 1 Hz SCTF Delay (seconds) */
-    uint32 SubsecsDelay; /**< \cfetlmmnemonic \TIME_1HZDLYSSECS
-                              \brief Current 1 Hz SCTF Delay (sub-seconds) */
-#endif
 } CFE_TIME_HousekeepingTlm_Payload_t;
 
 /*************************************************************************/
@@ -201,10 +186,10 @@ typedef struct CFE_TIME_DiagnosticTlm_Payload
     CFE_TIME_SysTime_t AtToneLatch; /**< \cfetlmmnemonic \TIME_TVALIDS
                                                \brief Local clock latched at time of tone */
 
-    int16 AtToneLeapSeconds;                  /**< \cfetlmmnemonic \TIME_LEAPS
-                                                   \brief Leap Seconds at time of tone */
-    CFE_TIME_ClockState_Enum_t ClockStateAPI; /**< \cfetlmmnemonic \TIME_APISTATE
-                                    \brief Clock state as per API */
+    int16                      AtToneLeapSeconds; /**< \cfetlmmnemonic \TIME_LEAPS
+                                                       \brief Leap Seconds at time of tone */
+    CFE_TIME_ClockState_Enum_t ClockStateAPI;     /**< \cfetlmmnemonic \TIME_APISTATE
+                                        \brief Clock state as per API */
 
     /*
      ** Data values that reflect the time (right now)...
@@ -223,18 +208,18 @@ typedef struct CFE_TIME_DiagnosticTlm_Payload
     /*
      ** Data values used to define the current clock state...
      */
-    int16 ClockSetState;  /**< \cfetlmmnemonic \TIME_VALID
-                                     \brief Time has been "set" */
-    int16 ClockFlyState;  /**< \cfetlmmnemonic \TIME_FLYWHEEL
+    CFE_TIME_SetState_Enum_t      ClockSetState;  /**< \cfetlmmnemonic \TIME_VALID
+                                          \brief Time has been "set" */
+    CFE_TIME_FlywheelState_Enum_t ClockFlyState;  /**< \cfetlmmnemonic \TIME_FLYWHEEL
                                      \brief Current fly-wheel state */
-    int16 ClockSource;    /**< \cfetlmmnemonic \TIME_SOURCE
-                                     \brief Internal vs external, etc. */
-    int16 ClockSignal;    /**< \cfetlmmnemonic \TIME_SIGNAL
-                                     \brief Primary vs redundant, etc. */
-    int16 ServerFlyState; /**< \cfetlmmnemonic \TIME_SRVFLY
+    CFE_TIME_SourceSelect_Enum_t  ClockSource;    /**< \cfetlmmnemonic \TIME_SOURCE
+                                      \brief Internal vs external, etc. */
+    int16                         ClockSignal;    /**< \cfetlmmnemonic \TIME_SIGNAL
+                                                             \brief Primary vs redundant, etc. */
+    CFE_TIME_FlywheelState_Enum_t ServerFlyState; /**< \cfetlmmnemonic \TIME_SRVFLY
                                      \brief Used by clients only */
-    int16 Forced2Fly;     /**< \cfetlmmnemonic \TIME_CMD2FLY
-                                     \brief Commanded into fly-wheel */
+    int16                         Forced2Fly;     /**< \cfetlmmnemonic \TIME_CMD2FLY
+                                                             \brief Commanded into fly-wheel */
 
     /*
      ** Clock state flags...

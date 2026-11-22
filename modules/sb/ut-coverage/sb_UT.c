@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -37,6 +37,7 @@
 ** Includes
 */
 #include "sb_UT.h"
+#include "sb_ut_helpers.h"
 #include "cfe_msg.h"
 #include "cfe_core_resourceid_basevalues.h"
 
@@ -50,141 +51,6 @@
  * so the test routines do _not_ need to do this explicitly on every test case.
  */
 #define SB_UT_ADD_SUBTEST(Func) UtTest_AddSubTest(Func, SB_ResetUnitTest, NULL, __func__, #Func)
-
-/*
- * MSG ID constants for unit testing:
- * Unit test cases should not directly use integer MsgId values
- *
- * The following constants are of the CFE_SB_MsgId_t type
- */
-
-const CFE_SB_MsgId_t SB_UT_CMD_MID = CFE_SB_MSGID_WRAP_VALUE(SB_UT_CMD_MID_VALUE_BASE);
-const CFE_SB_MsgId_t SB_UT_TLM_MID = CFE_SB_MSGID_WRAP_VALUE(SB_UT_TLM_MID_VALUE_BASE);
-
-const CFE_SB_MsgId_t SB_UT_CMD_MID1 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_CMD_MID_VALUE_BASE + 1);
-const CFE_SB_MsgId_t SB_UT_CMD_MID2 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_CMD_MID_VALUE_BASE + 2);
-const CFE_SB_MsgId_t SB_UT_CMD_MID3 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_CMD_MID_VALUE_BASE + 3);
-const CFE_SB_MsgId_t SB_UT_CMD_MID4 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_CMD_MID_VALUE_BASE + 4);
-const CFE_SB_MsgId_t SB_UT_CMD_MID5 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_CMD_MID_VALUE_BASE + 5);
-const CFE_SB_MsgId_t SB_UT_CMD_MID6 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_CMD_MID_VALUE_BASE + 6);
-
-const CFE_SB_MsgId_t SB_UT_TLM_MID1 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_TLM_MID_VALUE_BASE + 1);
-const CFE_SB_MsgId_t SB_UT_TLM_MID2 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_TLM_MID_VALUE_BASE + 2);
-const CFE_SB_MsgId_t SB_UT_TLM_MID3 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_TLM_MID_VALUE_BASE + 3);
-const CFE_SB_MsgId_t SB_UT_TLM_MID4 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_TLM_MID_VALUE_BASE + 4);
-const CFE_SB_MsgId_t SB_UT_TLM_MID5 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_TLM_MID_VALUE_BASE + 5);
-const CFE_SB_MsgId_t SB_UT_TLM_MID6 = CFE_SB_MSGID_WRAP_VALUE(SB_UT_TLM_MID_VALUE_BASE + 6);
-
-/* Normal dispatching registers the MsgID+CC in order to follow a
- * certain path through a series of switch statements */
-#define SB_UT_MID_DISPATCH(intf) \
-    .Method = UT_TaskPipeDispatchMethod_MSG_ID_CC, .MsgId = CFE_SB_MSGID_WRAP_VALUE(CFE_SB_##intf##_MID)
-
-#define SB_UT_MSG_DISPATCH(intf, cmd)       SB_UT_MID_DISPATCH(intf), UT_TPD_SETSIZE(CFE_SB_##cmd)
-#define SB_UT_CC_DISPATCH(intf, cc, cmd)    SB_UT_MSG_DISPATCH(intf, cmd), UT_TPD_SETCC(cc)
-#define SB_UT_ERROR_DISPATCH(intf, cc, err) SB_UT_MID_DISPATCH(intf), UT_TPD_SETCC(cc), UT_TPD_SETERR(err)
-
-/* NOTE: Automatic formatting of this table tends to make it harder to read. */
-/* clang-format off */
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_CMD_NOOP_CC =
-    { SB_UT_CC_DISPATCH(CMD,CFE_SB_NOOP_CC,NoopCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_CMD_RESET_COUNTERS_CC =
-    { SB_UT_CC_DISPATCH(CMD,CFE_SB_RESET_COUNTERS_CC,ResetCountersCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_CMD_SEND_SB_STATS_CC =
-    { SB_UT_CC_DISPATCH(CMD,CFE_SB_SEND_SB_STATS_CC,SendSbStatsCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_CMD_WRITE_ROUTING_INFO_CC =
-    { SB_UT_CC_DISPATCH(CMD,CFE_SB_WRITE_ROUTING_INFO_CC,WriteRoutingInfoCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_CMD_WRITE_PIPE_INFO_CC =
-    { SB_UT_CC_DISPATCH(CMD,CFE_SB_WRITE_PIPE_INFO_CC,WritePipeInfoCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_CMD_WRITE_MAP_INFO_CC =
-    { SB_UT_CC_DISPATCH(CMD,CFE_SB_WRITE_MAP_INFO_CC,WriteMapInfoCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_CMD_ENABLE_ROUTE_CC =
-    { SB_UT_CC_DISPATCH(CMD,CFE_SB_ENABLE_ROUTE_CC,EnableRouteCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_CMD_DISABLE_ROUTE_CC =
-    { SB_UT_CC_DISPATCH(CMD,CFE_SB_DISABLE_ROUTE_CC,DisableRouteCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_SEND_HK =
-    { SB_UT_MSG_DISPATCH(SEND_HK,SendHkCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_SUB_RPT_CTL_SEND_PREV_SUBS_CC =
-    { SB_UT_CC_DISPATCH(SUB_RPT_CTRL,CFE_SB_SEND_PREV_SUBS_CC,SendPrevSubsCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_SUB_RPT_CTL_ENABLE_SUB_REPORTING_CC =
-    { SB_UT_CC_DISPATCH(SUB_RPT_CTRL,CFE_SB_ENABLE_SUB_REPORTING_CC,DisableSubReportingCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_SUB_RPT_CTL_DISABLE_SUB_REPORTING_CC =
-    { SB_UT_CC_DISPATCH(SUB_RPT_CTRL,CFE_SB_DISABLE_SUB_REPORTING_CC,EnableSubReportingCmd) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_CMD_BAD_FCNCODE =
-    { SB_UT_ERROR_DISPATCH(CMD, -1, CFE_STATUS_BAD_COMMAND_CODE) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_SUB_RPT_CTRL_BAD_FCNCODE =
-    { SB_UT_ERROR_DISPATCH(SUB_RPT_CTRL, -1, CFE_STATUS_BAD_COMMAND_CODE) };
-const UT_TaskPipeDispatchId_t UT_TPID_CFE_SB_BAD_MSGID =
-    { .Method = UT_TaskPipeDispatchMethod_MSG_ID_CC, UT_TPD_SETERR(CFE_STATUS_UNKNOWN_MSG_ID) };
-/* clang-format on */
-
-/*
- * A MsgId value which still qualifies as valid
- *
- * This is a  "borderline" value to test the limits of the validity checking
- * The specific value depends on how MsgId is actually defined internally
- */
-const CFE_SB_MsgId_t SB_UT_LAST_VALID_MID = CFE_SB_MSGID_WRAP_VALUE(CFE_PLATFORM_SB_HIGHEST_VALID_MSGID);
-
-/*
- * A MsgId value which still qualifies as valid
- *
- * This is a  "borderline" value to test the limits of the validity checking
- * The specific value depends on how MsgId is actually defined internally
- */
-const CFE_SB_MsgId_t SB_UT_FIRST_VALID_MID = CFE_SB_MSGID_WRAP_VALUE(1);
-
-/*
- * A MsgId value which is in the middle of the valid range
- *
- * The specific value depends on how MsgId is actually defined internally
- */
-const CFE_SB_MsgId_t SB_UT_INTERMEDIATE_VALID_MID =
-    CFE_SB_MSGID_WRAP_VALUE(CFE_PLATFORM_SB_HIGHEST_VALID_MSGID / 2 + 1);
-
-/*
- * A MsgId value which is not valid but also not equal to CFE_SB_INVALID_MSG_ID
- * Like CFE_SB_INVALID_MSG_ID, this should also _not_ pass the validity check.
- */
-const CFE_SB_MsgId_t SB_UT_ALTERNATE_INVALID_MID = CFE_SB_MSGID_WRAP_VALUE(CFE_PLATFORM_SB_HIGHEST_VALID_MSGID + 1);
-
-/*
- * A MsgId value which is valid per CCSDS but does not have the secondary header bit set
- */
-const CFE_SB_MsgId_t SB_UT_BARE_CMD_MID3 = CFE_SB_MSGID_WRAP_VALUE(0x1003);
-const CFE_SB_MsgId_t SB_UT_BARE_TLM_MID3 = CFE_SB_MSGID_WRAP_VALUE(0x0003);
-
-#define SB_UT_PIPEID_0                 CFE_SB_PIPEID_C(CFE_ResourceId_FromInteger(CFE_SB_PIPEID_BASE + 0))
-#define SB_UT_PIPEID_1                 CFE_SB_PIPEID_C(CFE_ResourceId_FromInteger(CFE_SB_PIPEID_BASE + 1))
-#define SB_UT_PIPEID_2                 CFE_SB_PIPEID_C(CFE_ResourceId_FromInteger(CFE_SB_PIPEID_BASE + 2))
-#define SB_UT_PIPEID_3                 CFE_SB_PIPEID_C(CFE_ResourceId_FromInteger(CFE_SB_PIPEID_BASE + 3))
-#define SB_UT_ALTERNATE_INVALID_PIPEID CFE_SB_PIPEID_C(CFE_ResourceId_FromInteger(0xDEADBEEF))
-
-/*
- * Helper function to manufacture a fake pipe ID value that will validate
- */
-CFE_ResourceId_t UT_SB_MakePipeIdForIndex(uint32 ArrayIdx)
-{
-    return CFE_ResourceId_FromInteger(CFE_SB_PIPEID_BASE + ArrayIdx);
-}
-
-/*
- * Helper function to "corrupt" a resource ID value in a consistent/predictable way,
- * which can also be un-done easily.
- */
-CFE_ES_AppId_t UT_SB_AppID_Modify(CFE_ES_AppId_t InitialID, int32 Modifier)
-{
-    CFE_ES_AppId_t OutValue;
-    uint32         InValue;
-
-    InValue = CFE_RESOURCEID_TO_ULONG(InitialID);
-    InValue += Modifier;
-
-    /* Underneath the wrapper(s) the IDs are 32-bit integer values, so it can be copied */
-    memcpy(&OutValue, &InValue, sizeof(OutValue));
-
-    return OutValue;
-}
 
 /*
 ** Functions
@@ -211,15 +77,6 @@ void UtTest_Setup(void)
     Test_SB_Utils();
 
     Test_SB_SpecialCases();
-}
-
-/*
-** Reset variable values and sockets prior to a test
-*/
-void SB_ResetUnitTest(void)
-{
-    UT_InitData();
-    CFE_SB_EarlyInit();
 }
 
 /*
@@ -303,7 +160,7 @@ void Test_SB_AppInit_Sub1Fail(void)
     UT_SetDeferredRetcode(UT_KEY(CFE_ES_GetPoolBuf), 1, -1);
     UtAssert_INT32_EQ(CFE_SB_AppInit(), CFE_SB_BUF_ALOC_ERR);
 
-    CFE_UtAssert_EVENTCOUNT(3);
+    CFE_UtAssert_EVENTCOUNT(2);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_DEST_BLK_ERR_EID);
 
@@ -318,7 +175,7 @@ void Test_SB_AppInit_Sub2Fail(void)
     UT_SetDeferredRetcode(UT_KEY(CFE_ES_GetPoolBuf), 2, -1);
     UtAssert_INT32_EQ(CFE_SB_AppInit(), CFE_SB_BUF_ALOC_ERR);
 
-    CFE_UtAssert_EVENTCOUNT(4);
+    CFE_UtAssert_EVENTCOUNT(3);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_DEST_BLK_ERR_EID);
 
@@ -333,7 +190,7 @@ void Test_SB_AppInit_Sub3Fail(void)
     UT_SetDeferredRetcode(UT_KEY(CFE_ES_GetPoolBuf), 3, -1);
     UtAssert_INT32_EQ(CFE_SB_AppInit(), CFE_SB_BUF_ALOC_ERR);
 
-    CFE_UtAssert_EVENTCOUNT(5);
+    CFE_UtAssert_EVENTCOUNT(4);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_DEST_BLK_ERR_EID);
 
@@ -390,7 +247,7 @@ void Test_SB_Main_RcvErr(void)
     UT_SetDeferredRetcode(UT_KEY(OS_QueueGet), 1, -1);
     CFE_SB_TaskMain();
 
-    CFE_UtAssert_EVENTCOUNT(7);
+    CFE_UtAssert_EVENTCOUNT(6);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_INIT_EID);
 
@@ -401,7 +258,7 @@ void Test_SB_Main_RcvErr(void)
 
 static void SB_UT_PipeGetHandler(void *UserObj, UT_EntryKey_t FuncKey, const UT_StubContext_t *Context)
 {
-    void *  data        = UT_Hook_GetArgValueByName(Context, "data", void *);
+    void   *data        = UT_Hook_GetArgValueByName(Context, "data", void *);
     size_t *size_copied = UT_Hook_GetArgValueByName(Context, "size_copied", size_t *);
     int32   status;
 
@@ -537,14 +394,18 @@ void Test_SB_Cmds_RstCtrs(void)
 
     memset(&ResetCounters, 0, sizeof(ResetCounters));
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(ResetCounters.SBBuf), sizeof(ResetCounters.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(ResetCounters.SBBuf),
+                    sizeof(ResetCounters.Cmd),
                     UT_TPID_CFE_SB_CMD_RESET_COUNTERS_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_CMD1_RCVD_EID);
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(ResetCounters.SBBuf), 0,
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(ResetCounters.SBBuf),
+                    0,
                     UT_TPID_CFE_SB_CMD_RESET_COUNTERS_CC);
     CFE_UtAssert_EVENTSENT(CFE_SB_LEN_ERR_EID);
 } /* Test_SB_Cmds_RstCtrs */
@@ -571,6 +432,7 @@ void Test_SB_Cmds_Stats(void)
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId1, 4, "TestPipe1"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId2, 4, "TestPipe2"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId3, 4, "TestPipe3"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* Generic command processing - The dispatch must be set up FIRST */
     UT_SetupBasicMsgDispatch(&UT_TPID_CFE_SB_CMD_SEND_SB_STATS_CC, sizeof(SendSbStats.Cmd), false);
@@ -584,7 +446,7 @@ void Test_SB_Cmds_Stats(void)
     CFE_SB_ProcessCmdPipePkt(&SendSbStats.SBBuf);
 
     /* No subs event and command processing event */
-    CFE_UtAssert_EVENTCOUNT(5);
+    CFE_UtAssert_EVENTCOUNT(2);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_SND_STATS_EID);
 
@@ -594,6 +456,55 @@ void Test_SB_Cmds_Stats(void)
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId1));
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId2));
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId3));
+
+    /* Expect 4 more events generated: 1 for send stats + 1 for each pipe cleanup */
+    CFE_UtAssert_EVENTCOUNT(6); /* jphfix - clear events here? */
+
+    /* Do same test with more pipes for coverage in CFE_SB_SendStatsCmd().
+     * The number of pipes made here affects the condition
+     * "if (CFE_SB_PipeDescIsUSed(PipeDscPtr))" which controls how often
+     * PipeStatCount gets decremented. We want to break out of the while loop
+     * in that function via making PipeStatCount <= 0 */
+
+    memset(&SendSbStats, 0, sizeof(SendSbStats));
+    UT_ClearEventHistory(); /* start over with the event count */
+
+    CFE_SB_PipeId_t PipeArr[CFE_MISSION_SB_MAX_PIPES];
+    memset(&PipeArr, 0, sizeof(PipeArr));
+
+    /* 20 chosen since we need to fit TestPipeXX (XX is the number)
+     * so 20 is enough space to fit such */
+    char PipeNames[CFE_MISSION_SB_MAX_PIPES][20];
+    memset(&PipeNames, 0, sizeof(PipeNames));
+
+    for (int i = 0; i < CFE_MISSION_SB_MAX_PIPES; i++)
+    {
+        PipeArr[i] = CFE_SB_INVALID_PIPE;
+        snprintf(PipeNames[i], sizeof(PipeNames[i]), "TestPipe%d", i + 1);
+        CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeArr[i], 4, PipeNames[i]));
+    }
+
+    UT_SetupBasicMsgDispatch(&UT_TPID_CFE_SB_CMD_SEND_SB_STATS_CC, sizeof(SendSbStats.Cmd), false);
+
+    MsgId = CFE_SB_ValueToMsgId(CFE_SB_STATS_TLM_MID);
+    Size  = sizeof(CFE_SB_Global.StatTlmMsg);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetMsgId), &MsgId, sizeof(MsgId), false);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &Size, sizeof(Size), false);
+
+    CFE_SB_ProcessCmdPipePkt(&SendSbStats.SBBuf);
+
+    /* There should be 1 event for each pipe, plus 2 due to sending stats w/ no subscribers */
+    CFE_UtAssert_EVENTCOUNT(CFE_MISSION_SB_MAX_PIPES + 2);
+    CFE_UtAssert_EVENTSENT(CFE_SB_SEND_NO_SUBS_EID);
+    CFE_UtAssert_EVENTSENT(CFE_SB_SND_STATS_EID);
+
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(SendSbStats.SBBuf), 0, UT_TPID_CFE_SB_CMD_SEND_SB_STATS_CC);
+    CFE_UtAssert_EVENTSENT(CFE_SB_LEN_ERR_EID);
+
+    for (int i = 0; i < CFE_MISSION_SB_MAX_PIPES; i++)
+    {
+        CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeArr[i]));
+    }
 }
 
 /*
@@ -612,7 +523,9 @@ void Test_SB_Cmds_RoutingInfoDef(void)
     /* Make some routing info by calling CFE_SB_AppInit */
     CFE_UtAssert_SETUP(CFE_SB_AppInit());
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WriteRoutingInfo.SBBuf), sizeof(WriteRoutingInfo.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WriteRoutingInfo.SBBuf),
+                    sizeof(WriteRoutingInfo.Cmd),
                     UT_TPID_CFE_SB_CMD_WRITE_ROUTING_INFO_CC);
 
     CFE_UtAssert_EVENTCOUNT(5);
@@ -623,12 +536,16 @@ void Test_SB_Cmds_RoutingInfoDef(void)
 
     /* Also test with a bad file name - should generate CFE_SB_SND_RTG_ERR1_EID */
     UT_SetDeferredRetcode(UT_KEY(CFE_FS_ParseInputFileNameEx), 1, CFE_FS_INVALID_PATH);
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WriteRoutingInfo.SBBuf), sizeof(WriteRoutingInfo.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WriteRoutingInfo.SBBuf),
+                    sizeof(WriteRoutingInfo.Cmd),
                     UT_TPID_CFE_SB_CMD_WRITE_ROUTING_INFO_CC);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_SND_RTG_ERR1_EID);
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WriteRoutingInfo.SBBuf), 0,
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WriteRoutingInfo.SBBuf),
+                    0,
                     UT_TPID_CFE_SB_CMD_WRITE_ROUTING_INFO_CC);
     CFE_UtAssert_EVENTSENT(CFE_SB_LEN_ERR_EID);
 
@@ -653,7 +570,9 @@ void Test_SB_Cmds_RoutingInfoAlreadyPending(void)
     strncpy(WriteRoutingInfo.Cmd.Payload.Filename, "RoutingTstFile", sizeof(WriteRoutingInfo.Cmd.Payload.Filename) - 1);
     WriteRoutingInfo.Cmd.Payload.Filename[sizeof(WriteRoutingInfo.Cmd.Payload.Filename) - 1] = '\0';
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WriteRoutingInfo.SBBuf), sizeof(WriteRoutingInfo.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WriteRoutingInfo.SBBuf),
+                    sizeof(WriteRoutingInfo.Cmd),
                     UT_TPID_CFE_SB_CMD_WRITE_ROUTING_INFO_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
@@ -677,12 +596,12 @@ void Test_SB_Cmds_RoutingInfoDataGetter(void)
     CFE_SB_MsgId_t                   MsgId5    = SB_UT_TLM_MID6;
     uint16                           PipeDepth = 10;
     uint16                           i;
-    void *                           LocalBuffer;
+    void                            *LocalBuffer;
     size_t                           LocalBufSize;
     CFE_SB_BackgroundFileStateInfo_t State;
-    CFE_SB_PipeD_t *                 PipeDscPtr;
-    CFE_SB_DestinationD_t *          DestPtr;
-    CFE_SB_DestinationD_t *          DestPtrSave;
+    CFE_SB_PipeD_t                  *PipeDscPtr;
+    CFE_SB_DestinationD_t           *DestPtr;
+    CFE_SB_DestinationD_t           *DestPtrSave;
 
     /* Create some map info */
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId1, PipeDepth, "TestPipe1"));
@@ -760,7 +679,9 @@ void Test_SB_Cmds_PipeInfoDef(void)
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId2, PipeDepth, "TestPipe2"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId3, PipeDepth, "TestPipe3"));
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WritePipeInfo.SBBuf), sizeof(WritePipeInfo.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WritePipeInfo.SBBuf),
+                    sizeof(WritePipeInfo.Cmd),
                     UT_TPID_CFE_SB_CMD_WRITE_PIPE_INFO_CC);
 
     CFE_UtAssert_EVENTCOUNT(3);
@@ -769,11 +690,15 @@ void Test_SB_Cmds_PipeInfoDef(void)
 
     /* Also test with a bad file name - should generate CFE_SB_SND_RTG_ERR1_EID */
     UT_SetDeferredRetcode(UT_KEY(CFE_FS_ParseInputFileNameEx), 1, CFE_FS_INVALID_PATH);
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WritePipeInfo.SBBuf), sizeof(WritePipeInfo.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WritePipeInfo.SBBuf),
+                    sizeof(WritePipeInfo.Cmd),
                     UT_TPID_CFE_SB_CMD_WRITE_PIPE_INFO_CC);
     CFE_UtAssert_EVENTSENT(CFE_SB_SND_RTG_ERR1_EID);
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WritePipeInfo.SBBuf), 0,
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WritePipeInfo.SBBuf),
+                    0,
                     UT_TPID_CFE_SB_CMD_WRITE_PIPE_INFO_CC);
     CFE_UtAssert_EVENTSENT(CFE_SB_LEN_ERR_EID);
 
@@ -800,7 +725,9 @@ void Test_SB_Cmds_PipeInfoAlreadyPending(void)
     strncpy(WritePipeInfo.Cmd.Payload.Filename, "PipeTstFile", sizeof(WritePipeInfo.Cmd.Payload.Filename) - 1);
     WritePipeInfo.Cmd.Payload.Filename[sizeof(WritePipeInfo.Cmd.Payload.Filename) - 1] = '\0';
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WritePipeInfo.SBBuf), sizeof(WritePipeInfo.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WritePipeInfo.SBBuf),
+                    sizeof(WritePipeInfo.Cmd),
                     UT_TPID_CFE_SB_CMD_WRITE_PIPE_INFO_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
@@ -817,7 +744,7 @@ void Test_SB_Cmds_PipeInfoDataGetter(void)
     CFE_SB_PipeId_t                  PipeId2   = CFE_SB_INVALID_PIPE;
     CFE_SB_PipeId_t                  PipeId3   = CFE_SB_INVALID_PIPE;
     uint16                           PipeDepth = 10;
-    void *                           LocalBuffer;
+    void                            *LocalBuffer;
     size_t                           LocalBufSize;
     CFE_SB_BackgroundFileStateInfo_t State;
 
@@ -894,7 +821,7 @@ void Test_SB_Cmds_MapInfoDataGetter(void)
     CFE_SB_MsgId_t                   MsgId4    = SB_UT_TLM_MID5;
     CFE_SB_MsgId_t                   MsgId5    = SB_UT_TLM_MID6;
     uint16                           PipeDepth = 10;
-    void *                           LocalBuffer;
+    void                            *LocalBuffer;
     size_t                           LocalBufSize;
     CFE_SB_BackgroundFileStateInfo_t State;
 
@@ -951,6 +878,8 @@ void Test_SB_Cmds_MapInfoDef(void)
 
     memset(&WriteMapInfo, 0, sizeof(WriteMapInfo));
 
+    CFE_SB_Global.HKTlmMsg.Payload.CommandCounter = 0;
+
     /* Create some map info */
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId1, PipeDepth, "TestPipe1"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId2, PipeDepth, "TestPipe2"));
@@ -962,19 +891,19 @@ void Test_SB_Cmds_MapInfoDef(void)
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId3, PipeId3));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId4, PipeId3));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId5, PipeId2));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WriteMapInfo.SBBuf), sizeof(WriteMapInfo.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WriteMapInfo.SBBuf),
+                    sizeof(WriteMapInfo.Cmd),
                     UT_TPID_CFE_SB_CMD_WRITE_MAP_INFO_CC);
-
-    CFE_UtAssert_EVENTCOUNT(10);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    UtAssert_UINT8_EQ(CFE_SB_Global.HKTlmMsg.Payload.CommandCounter, 1);
 
     /* Also test with a bad file name - should generate CFE_SB_SND_RTG_ERR1_EID */
     UT_SetDeferredRetcode(UT_KEY(CFE_FS_ParseInputFileNameEx), 1, CFE_FS_INVALID_PATH);
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WriteMapInfo.SBBuf), sizeof(WriteMapInfo.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WriteMapInfo.SBBuf),
+                    sizeof(WriteMapInfo.Cmd),
                     UT_TPID_CFE_SB_CMD_WRITE_MAP_INFO_CC);
     CFE_UtAssert_EVENTSENT(CFE_SB_SND_RTG_ERR1_EID);
 
@@ -1005,7 +934,9 @@ void Test_SB_Cmds_MapInfoAlreadyPending(void)
     strncpy(WriteMapInfo.Cmd.Payload.Filename, "MapTstFile", sizeof(WriteMapInfo.Cmd.Payload.Filename) - 1);
     WriteMapInfo.Cmd.Payload.Filename[sizeof(WriteMapInfo.Cmd.Payload.Filename) - 1] = '\0';
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(WriteMapInfo.SBBuf), sizeof(WriteMapInfo.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(WriteMapInfo.SBBuf),
+                    sizeof(WriteMapInfo.Cmd),
                     UT_TPID_CFE_SB_CMD_WRITE_MAP_INFO_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
@@ -1031,18 +962,16 @@ void Test_SB_Cmds_EnRouteValParam(void)
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "EnRouteTestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
     EnableRoute.Cmd.Payload.MsgId = MsgId;
     EnableRoute.Cmd.Payload.Pipe  = PipeId;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(EnableRoute.SBBuf), sizeof(EnableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(EnableRoute.SBBuf),
+                    sizeof(EnableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_ENABLE_ROUTE_CC);
 
-    CFE_UtAssert_EVENTCOUNT(3);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
-
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_ENBL_RTE2_EID);
 
     /* Bad Size */
@@ -1072,16 +1001,16 @@ void Test_SB_Cmds_EnRouteNonExist(void)
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId1, PipeDepth, "EnRouteTestPipe1"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId2, PipeDepth, "EnRouteTestPipe2"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId1));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
     EnableRoute.Cmd.Payload.MsgId = MsgId;
     EnableRoute.Cmd.Payload.Pipe  = PipeId2;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(EnableRoute.SBBuf), sizeof(EnableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(EnableRoute.SBBuf),
+                    sizeof(EnableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_ENABLE_ROUTE_CC);
 
-    CFE_UtAssert_EVENTCOUNT(4);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_ENBL_RTE1_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId1));
@@ -1104,7 +1033,9 @@ void Test_SB_Cmds_EnRouteInvParam(void)
     EnableRoute.Cmd.Payload.MsgId = SB_UT_LAST_VALID_MID;
     EnableRoute.Cmd.Payload.Pipe  = SB_UT_PIPEID_3;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(EnableRoute.SBBuf), sizeof(EnableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(EnableRoute.SBBuf),
+                    sizeof(EnableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_ENABLE_ROUTE_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
@@ -1128,7 +1059,9 @@ void Test_SB_Cmds_EnRouteInvParam2(void)
     EnableRoute.Cmd.Payload.MsgId = CFE_SB_INVALID_MSG_ID;
     EnableRoute.Cmd.Payload.Pipe  = SB_UT_PIPEID_3;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(EnableRoute.SBBuf), sizeof(EnableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(EnableRoute.SBBuf),
+                    sizeof(EnableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_ENABLE_ROUTE_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
@@ -1153,7 +1086,9 @@ void Test_SB_Cmds_EnRouteInvParam3(void)
     EnableRoute.Cmd.Payload.MsgId = SB_UT_ALTERNATE_INVALID_MID;
     EnableRoute.Cmd.Payload.Pipe  = SB_UT_PIPEID_0;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(EnableRoute.SBBuf), sizeof(EnableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(EnableRoute.SBBuf),
+                    sizeof(EnableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_ENABLE_ROUTE_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
@@ -1179,18 +1114,16 @@ void Test_SB_Cmds_DisRouteValParam(void)
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "DisRouteTestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
     DisableRoute.Cmd.Payload.MsgId = MsgId;
     DisableRoute.Cmd.Payload.Pipe  = PipeId;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(DisableRoute.SBBuf), sizeof(DisableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(DisableRoute.SBBuf),
+                    sizeof(DisableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_DISABLE_ROUTE_CC);
 
-    CFE_UtAssert_EVENTCOUNT(3);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
-
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_DSBL_RTE2_EID);
 
     /* Bad Size */
@@ -1220,16 +1153,16 @@ void Test_SB_Cmds_DisRouteNonExist(void)
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId1, PipeDepth, "DisRouteTestPipe1"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId2, PipeDepth, "DisRouteTestPipe2"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId1));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
     DisableRoute.Cmd.Payload.MsgId = MsgId;
     DisableRoute.Cmd.Payload.Pipe  = PipeId2;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(DisableRoute.SBBuf), sizeof(DisableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(DisableRoute.SBBuf),
+                    sizeof(DisableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_DISABLE_ROUTE_CC);
 
-    CFE_UtAssert_EVENTCOUNT(4);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_DSBL_RTE1_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId1));
@@ -1252,7 +1185,9 @@ void Test_SB_Cmds_DisRouteInvParam(void)
     DisableRoute.Cmd.Payload.MsgId = SB_UT_LAST_VALID_MID;
     DisableRoute.Cmd.Payload.Pipe  = SB_UT_PIPEID_3;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(DisableRoute.SBBuf), sizeof(DisableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(DisableRoute.SBBuf),
+                    sizeof(DisableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_DISABLE_ROUTE_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
@@ -1276,7 +1211,9 @@ void Test_SB_Cmds_DisRouteInvParam2(void)
     DisableRoute.Cmd.Payload.MsgId = CFE_SB_INVALID_MSG_ID;
     DisableRoute.Cmd.Payload.Pipe  = SB_UT_PIPEID_3;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(DisableRoute.SBBuf), sizeof(DisableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(DisableRoute.SBBuf),
+                    sizeof(DisableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_DISABLE_ROUTE_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
@@ -1301,7 +1238,9 @@ void Test_SB_Cmds_DisRouteInvParam3(void)
     DisableRoute.Cmd.Payload.MsgId = SB_UT_ALTERNATE_INVALID_MID;
     DisableRoute.Cmd.Payload.Pipe  = SB_UT_PIPEID_0;
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(DisableRoute.SBBuf), sizeof(DisableRoute.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(DisableRoute.SBBuf),
+                    sizeof(DisableRoute.Cmd),
                     UT_TPID_CFE_SB_CMD_DISABLE_ROUTE_CC);
 
     CFE_UtAssert_EVENTCOUNT(1);
@@ -1355,9 +1294,9 @@ void Test_SB_Cmds_SendPrevSubs(void)
     CFE_SB_PipeId_t PipeId2   = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t  MsgId     = SB_UT_BARE_TLM_MID3;
     uint16          MsgLim    = 4;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
     int32           i;
-    int32           NumEvts;
+    int32           NumEvts = 0;
     CFE_MSG_Size_t  Size;
     CFE_SB_MsgId_t  MsgIdCmd;
 
@@ -1365,10 +1304,10 @@ void Test_SB_Cmds_SendPrevSubs(void)
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId1, PipeDepth, "TestPipe1"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId2, PipeDepth, "TestPipe2"));
-    NumEvts = 2; /* one for each pipe create */
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* Two full pkts to be sent plus five entries in a partial pkt, skipping MSGID 0x0D */
-    for (i = 1; i < (CFE_SB_SUB_ENTRIES_PER_PKT * 2) + 6; i++)
+    for (i = 1; i < (CFE_MISSION_SB_SUB_ENTRIES_PER_PKT * 2) + 6; i++)
     {
         /* Skip subscribing to ALLSUBS mid. This is the one we are testing.
          * MsgID for this in CCSDS v.1 was 0x180d so this MID did not appear in the
@@ -1417,7 +1356,7 @@ void Test_SB_Cmds_SendPrevSubs(void)
     /* Round out the number to three full pkts in order to test branch path
      * coverage, MSGID 0x0D was skipped in previous subscription loop
      */
-    for (; i < (CFE_SB_SUB_ENTRIES_PER_PKT * 3) + 1; i++)
+    for (; i < (CFE_MISSION_SB_SUB_ENTRIES_PER_PKT * 3) + 1; i++)
     {
         CFE_UtAssert_SETUP(CFE_SB_Subscribe(CFE_SB_ValueToMsgId(i), PipeId1));
         NumEvts += 1;
@@ -1462,7 +1401,9 @@ void Test_SB_Cmds_SendPrevSubs(void)
     UT_ClearEventHistory();
 
     /* Bad Size */
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(SendPrevSubs.SBBuf), 0,
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(SendPrevSubs.SBBuf),
+                    0,
                     UT_TPID_CFE_SB_SUB_RPT_CTL_SEND_PREV_SUBS_CC);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_LEN_ERR_EID);
@@ -1484,7 +1425,9 @@ void Test_SB_Cmds_SubRptOn(void)
 
     memset(&EnableSubReporting, 0, sizeof(EnableSubReporting));
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(EnableSubReporting.SBBuf), sizeof(EnableSubReporting.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(EnableSubReporting.SBBuf),
+                    sizeof(EnableSubReporting.Cmd),
                     UT_TPID_CFE_SB_SUB_RPT_CTL_ENABLE_SUB_REPORTING_CC);
 
     CFE_UtAssert_EVENTCOUNT(0);
@@ -1493,7 +1436,9 @@ void Test_SB_Cmds_SubRptOn(void)
     UT_ClearEventHistory();
 
     /* Bad Size */
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(EnableSubReporting.SBBuf), 0,
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(EnableSubReporting.SBBuf),
+                    0,
                     UT_TPID_CFE_SB_SUB_RPT_CTL_ENABLE_SUB_REPORTING_CC);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_LEN_ERR_EID);
@@ -1512,7 +1457,9 @@ void Test_SB_Cmds_SubRptOff(void)
 
     memset(&DisableSubReporting, 0, sizeof(DisableSubReporting));
 
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(DisableSubReporting.SBBuf), sizeof(DisableSubReporting.Cmd),
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(DisableSubReporting.SBBuf),
+                    sizeof(DisableSubReporting.Cmd),
                     UT_TPID_CFE_SB_SUB_RPT_CTL_DISABLE_SUB_REPORTING_CC);
 
     CFE_UtAssert_EVENTCOUNT(0);
@@ -1521,7 +1468,9 @@ void Test_SB_Cmds_SubRptOff(void)
     UT_ClearEventHistory();
 
     /* Bad Size */
-    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt, CFE_MSG_PTR(DisableSubReporting.SBBuf), 0,
+    UT_CallTaskPipe(CFE_SB_ProcessCmdPipePkt,
+                    CFE_MSG_PTR(DisableSubReporting.SBBuf),
+                    0,
                     UT_TPID_CFE_SB_SUB_RPT_CTL_DISABLE_SUB_REPORTING_CC);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_LEN_ERR_EID);
@@ -1621,6 +1570,7 @@ void Test_SB_EarlyInit_NoErrors(void)
     UtAssert_ZERO(CFE_SB_Global.HKTlmMsg.Payload.MsgReceiveErrorCounter);
     UtAssert_ZERO(CFE_SB_Global.HKTlmMsg.Payload.InternalErrorCounter);
     UtAssert_ZERO(CFE_SB_Global.HKTlmMsg.Payload.CreatePipeErrorCounter);
+    UtAssert_ZERO(CFE_SB_Global.HKTlmMsg.Payload.DeletePipeErrorCounter);
     UtAssert_ZERO(CFE_SB_Global.HKTlmMsg.Payload.SubscribeErrorCounter);
     UtAssert_ZERO(CFE_SB_Global.HKTlmMsg.Payload.PipeOptsErrorCounter);
     UtAssert_ZERO(CFE_SB_Global.HKTlmMsg.Payload.DuplicateSubscriptionsCounter);
@@ -1676,7 +1626,7 @@ void Test_CreatePipe_NullPtr(void)
 */
 void Test_CreatePipe_ValPipeDepth(void)
 {
-    CFE_SB_PipeId_t PipeIdReturned[2] = {CFE_SB_INVALID_PIPE, CFE_SB_INVALID_PIPE};
+    CFE_SB_PipeId_t PipeIdReturned[2] = { CFE_SB_INVALID_PIPE, CFE_SB_INVALID_PIPE };
 
     CFE_UtAssert_SUCCESS(CFE_SB_CreatePipe(&PipeIdReturned[0], 1, "TestPipeMin"));
     CFE_UtAssert_SUCCESS(CFE_SB_CreatePipe(&PipeIdReturned[1], OS_QUEUE_MAX_DEPTH, "TestPipeMax"));
@@ -1715,7 +1665,7 @@ void Test_CreatePipe_InvalPipeDepth(void)
 void Test_CreatePipe_MaxPipes(void)
 {
     CFE_SB_PipeId_t PipeIdReturned[CFE_PLATFORM_SB_MAX_PIPES + 1];
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
     int32           i;
     char            PipeName[OS_MAX_API_NAME];
 
@@ -1788,6 +1738,7 @@ void Test_CreatePipe_SamePipeName(void)
 
     /* First call to CFE_SB_CreatePipe() should succeed */
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, PipeName));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     FirstPipeId = PipeId;
 
@@ -1796,8 +1747,7 @@ void Test_CreatePipe_SamePipeName(void)
 
     CFE_UtAssert_RESOURCEID_EQ(PipeId, FirstPipeId);
 
-    CFE_UtAssert_EVENTCOUNT(2);
-
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_CR_PIPE_NAME_TAKEN_EID);
 
     /* Call to CFE_SB_DeletePipe with the first pipe id created should work fine */
@@ -1861,11 +1811,11 @@ void Test_DeletePipe_NoSubs(void)
     uint16          PipeDepth = 10;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipedId, PipeDepth, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
     CFE_UtAssert_SUCCESS(CFE_SB_DeletePipe(PipedId));
 
-    CFE_UtAssert_EVENTCOUNT(2);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_DELETED_EID);
 }
 
@@ -1886,11 +1836,11 @@ void Test_DeletePipe_WithSubs(void)
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId1, PipedId));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId2, PipedId));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId3, PipedId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
     CFE_UtAssert_SUCCESS(CFE_SB_DeletePipe(PipedId));
+    CFE_UtAssert_EVENTCOUNT(1);
 
-    CFE_UtAssert_EVENTCOUNT(6);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
     CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_DELETED_EID);
 }
 
@@ -1906,6 +1856,8 @@ void Test_DeletePipe_InvalidPipeId(void)
     CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_DEL_PIPE_ERR1_EID);
+
+    UtAssert_INT32_EQ(CFE_SB_Global.HKTlmMsg.Payload.DeletePipeErrorCounter, 1);
 }
 
 /*
@@ -1919,6 +1871,7 @@ void Test_DeletePipe_InvalidPipeOwner(void)
     uint16          PipeDepth = 10;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipedId, PipeDepth, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* Change owner of pipe through memory corruption */
     PipeDscPtr = CFE_SB_LocatePipeDescByID(PipedId);
@@ -1928,9 +1881,10 @@ void Test_DeletePipe_InvalidPipeOwner(void)
     PipeDscPtr->AppId = UT_SB_AppID_Modify(RealOwner, 1);
     UtAssert_INT32_EQ(CFE_SB_DeletePipe(PipedId), CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(2);
-
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_DEL_PIPE_ERR2_EID);
+
+    UtAssert_INT32_EQ(CFE_SB_Global.HKTlmMsg.Payload.DeletePipeErrorCounter, 1);
 
     /* Restore owner id and delete pipe since test is complete */
     PipeDscPtr->AppId = RealOwner;
@@ -1952,10 +1906,11 @@ void Test_DeletePipe_WithAppid(void)
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(SB_UT_CMD_MID3, PipedId));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(SB_UT_CMD_MID4, PipedId));
     CFE_UtAssert_SETUP(CFE_ES_GetAppID(&AppId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     CFE_UtAssert_SUCCESS(CFE_SB_DeletePipeWithAppId(PipedId, AppId));
 
-    CFE_UtAssert_EVENTCOUNT(6);
+    CFE_UtAssert_EVENTCOUNT(1);
 }
 
 /*
@@ -1978,6 +1933,7 @@ void Test_GetPipeName_API(void)
 {
     SB_UT_ADD_SUBTEST(Test_GetPipeName_NullPtr);
     SB_UT_ADD_SUBTEST(Test_GetPipeName_InvalidId);
+    SB_UT_ADD_SUBTEST(Test_GetPipeName_NullPipeName);
     SB_UT_ADD_SUBTEST(Test_GetPipeName);
 }
 
@@ -2011,10 +1967,29 @@ void Test_GetPipeName_InvalidId(void)
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, 4, "TestPipe"));
 
     UT_SetDeferredRetcode(UT_KEY(OS_GetResourceName), 1, OS_ERROR);
-    UtAssert_INT32_EQ(CFE_SB_GetPipeName(PipeName, sizeof(PipeName), PipeId), CFE_SB_BAD_ARGUMENT);
+    UtAssert_INT32_EQ(CFE_SB_GetPipeName(PipeName, sizeof(PipeName), PipeId), CFE_STATUS_EXTERNAL_RESOURCE_FAIL);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_GETPIPENAME_ID_ERR_EID);
 
+    CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
+}
+
+void Test_GetPipeName_NullPipeName(void)
+{
+    char            PipeName[OS_MAX_API_NAME];
+    CFE_SB_PipeId_t PipeId = CFE_SB_INVALID_PIPE;
+
+    CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, 4, "TestPipe"));
+
+    UT_SetDefaultReturnValue(UT_KEY(CFE_ResourceId_ToIndex), CFE_ES_BAD_ARGUMENT);
+
+    UtAssert_INT32_EQ(CFE_SB_GetPipeName(NULL, 4, PipeId), CFE_SB_BAD_ARGUMENT);
+    CFE_UtAssert_EVENTSENT(CFE_SB_GETPIPENAME_NULL_PTR_EID);
+
+    UtAssert_INT32_EQ(CFE_SB_GetPipeName(PipeName, 0, PipeId), CFE_SB_BAD_ARGUMENT);
+    CFE_UtAssert_EVENTSENT(CFE_SB_GETPIPENAME_NULL_PTR_EID);
+
+    UT_ClearDefaultReturnValue(UT_KEY(CFE_ResourceId_ToIndex));
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
 
@@ -2026,15 +2001,13 @@ void Test_GetPipeName(void)
     char            PipeName[OS_MAX_API_NAME];
     CFE_SB_PipeId_t PipeId = SB_UT_PIPEID_0;
 
-    OS_queue_prop_t queue_info = {"TestPipe1"};
+    OS_queue_prop_t queue_info = { "TestPipe1" };
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, 4, "TestPipe1"));
 
     UT_SetDataBuffer(UT_KEY(OS_QueueGetInfo), &queue_info, sizeof(queue_info), false);
 
     CFE_UtAssert_SUCCESS(CFE_SB_GetPipeName(PipeName, sizeof(PipeName), PipeId));
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_GETPIPENAME_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
@@ -2099,8 +2072,10 @@ void Test_GetPipeIdByName(void)
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, 4, "TestPipe1"));
 
-    UT_SetDataBuffer(UT_KEY(OS_QueueGetIdByName), &(CFE_SB_Global.PipeTbl[0].SysQueueId),
-                     sizeof(CFE_SB_Global.PipeTbl[0].SysQueueId), false);
+    UT_SetDataBuffer(UT_KEY(OS_QueueGetIdByName),
+                     &(CFE_SB_Global.PipeTbl[0].SysQueueId),
+                     sizeof(CFE_SB_Global.PipeTbl[0].SysQueueId),
+                     false);
 
     CFE_UtAssert_SUCCESS(CFE_SB_GetPipeIdByName(&PipeIdOut, "TestPipe1"));
     CFE_UtAssert_EVENTSENT(CFE_SB_GETPIPEIDBYNAME_EID);
@@ -2224,6 +2199,7 @@ void Test_Subscribe_API(void)
     SB_UT_ADD_SUBTEST(Test_Subscribe_PipeNonexistent);
     SB_UT_ADD_SUBTEST(Test_Subscribe_SubscriptionReporting);
     SB_UT_ADD_SUBTEST(Test_Subscribe_InvalidPipeOwner);
+    SB_UT_ADD_SUBTEST(Test_Subscribe_BadArg);
 }
 
 /*
@@ -2233,17 +2209,16 @@ void Test_Subscribe_SubscribeEx(void)
 {
     CFE_SB_PipeId_t PipeId    = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t  MsgId     = SB_UT_CMD_MID;
-    CFE_SB_Qos_t    Quality   = {0, 0};
+    CFE_SB_Qos_t    Quality   = { 0, 0 };
     uint16          PipeDepth = 10;
     uint16          MsgLim    = 8;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     CFE_UtAssert_SUCCESS(CFE_SB_SubscribeEx(MsgId, PipeId, Quality, MsgLim));
 
-    CFE_UtAssert_EVENTCOUNT(2);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
@@ -2259,7 +2234,7 @@ void Test_Subscribe_InvalidPipeId(void)
 
     UtAssert_INT32_EQ(CFE_SB_Subscribe(MsgId, PipeId), CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(2);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_SUB_INV_PIPE_EID);
 }
@@ -2274,10 +2249,11 @@ void Test_Subscribe_InvalidMsgId(void)
     uint16          PipeDepth = 10;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     UtAssert_INT32_EQ(CFE_SB_Subscribe(MsgId, PipeId), CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(3);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_SUB_ARG_ERR_EID);
 
@@ -2291,7 +2267,7 @@ void Test_Subscribe_MaxMsgLim(void)
 {
     CFE_SB_PipeId_t PipeId    = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t  MsgId     = SB_UT_CMD_MID;
-    CFE_SB_Qos_t    Quality   = {0, 0};
+    CFE_SB_Qos_t    Quality   = { 0, 0 };
     uint16          PipeDepth = 10;
     uint16          MsgLim;
 
@@ -2317,13 +2293,13 @@ void Test_Subscribe_DuplicateSubscription(void)
     uint16          PipeDepth = 10;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     CFE_UtAssert_SUCCESS(CFE_SB_Subscribe(MsgId, PipeId));
     CFE_UtAssert_SUCCESS(CFE_SB_Subscribe(MsgId, PipeId));
 
-    CFE_UtAssert_EVENTCOUNT(4);
+    CFE_UtAssert_EVENTCOUNT(2);
 
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
     CFE_UtAssert_EVENTSENT(CFE_SB_DUP_SUBSCRIP_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
@@ -2340,12 +2316,11 @@ void Test_Subscribe_LocalSubscription(void)
     uint16          MsgLim    = 4;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     CFE_UtAssert_SUCCESS(CFE_SB_SubscribeLocal(MsgId, PipeId, MsgLim));
 
-    CFE_UtAssert_EVENTCOUNT(2);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
 
     /* Test_Subscribe_LocalSubscription with message
@@ -2365,7 +2340,7 @@ void Test_Subscribe_MaxDestCount(void)
     CFE_SB_PipeId_t PipeId[CFE_PLATFORM_SB_MAX_DEST_PER_PKT + 1];
     CFE_SB_MsgId_t  MsgId = SB_UT_TLM_MID;
     char            PipeName[OS_MAX_API_NAME];
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
     int32           i;
 
     /* Create pipes */
@@ -2388,7 +2363,7 @@ void Test_Subscribe_MaxDestCount(void)
         }
     }
 
-    CFE_UtAssert_EVENTCOUNT((2 * CFE_PLATFORM_SB_MAX_DEST_PER_PKT) + 3);
+    CFE_UtAssert_EVENTCOUNT((2 * CFE_PLATFORM_SB_MAX_DEST_PER_PKT) + 2);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
     CFE_UtAssert_EVENTSENT(CFE_SB_MAX_DESTS_MET_EID);
@@ -2408,7 +2383,7 @@ void Test_Subscribe_MaxMsgIdCount(void)
     CFE_SB_PipeId_t PipeId0   = CFE_SB_INVALID_PIPE;
     CFE_SB_PipeId_t PipeId1   = CFE_SB_INVALID_PIPE;
     CFE_SB_PipeId_t PipeId2   = CFE_SB_INVALID_PIPE;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
     int32           i;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId0, PipeDepth, "TestPipe0"));
@@ -2452,7 +2427,7 @@ void Test_Subscribe_SendPrevSubs(void)
     CFE_SB_MsgId_t           MsgId0    = SB_UT_TLM_MID1;
     CFE_SB_MsgId_t           MsgId1    = SB_UT_TLM_MID2;
     CFE_SB_MsgId_t           MsgId2    = SB_UT_TLM_MID3;
-    uint16                   PipeDepth = 50;
+    uint16                   PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
     CFE_SB_SendPrevSubsCmd_t SendPrevSubsMsg;
     CFE_SB_MsgId_t           MsgIdCmd;
     CFE_MSG_Size_t           Size;
@@ -2471,6 +2446,7 @@ void Test_Subscribe_SendPrevSubs(void)
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId1, PipeId1));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId2, PipeId1));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId0, PipeId2));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* For internal TransmitMsg call */
     MsgIdCmd = CFE_SB_ValueToMsgId(CFE_SB_ALLSUBS_TLM_MID);
@@ -2480,8 +2456,7 @@ void Test_Subscribe_SendPrevSubs(void)
 
     CFE_UtAssert_SUCCESS(CFE_SB_SendPrevSubsCmd(&SendPrevSubsMsg));
 
-    CFE_UtAssert_EVENTCOUNT(12);
-
+    CFE_UtAssert_EVENTCOUNT(2);
     CFE_UtAssert_EVENTSENT(CFE_SB_PART_SUB_PKT_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId0));
@@ -2499,7 +2474,7 @@ void Test_Subscribe_PipeNonexistent(void)
 
     UtAssert_INT32_EQ(CFE_SB_Subscribe(MsgId, PipeId), CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(2);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_SUB_INV_PIPE_EID);
 }
@@ -2559,6 +2534,7 @@ void Test_Subscribe_InvalidPipeOwner(void)
     CFE_ES_AppId_t  RealOwner;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* Change owner of pipe through memory corruption */
     PipeDscPtr = CFE_SB_LocatePipeDescByID(PipeId);
@@ -2568,12 +2544,28 @@ void Test_Subscribe_InvalidPipeOwner(void)
     PipeDscPtr->AppId = UT_SB_AppID_Modify(RealOwner, 1);
     CFE_SB_Subscribe(MsgId, PipeId);
 
-    CFE_UtAssert_EVENTCOUNT(3);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_SUB_INV_CALLER_EID);
 
     /* Restore owner id and delete pipe since test is complete */
     PipeDscPtr->AppId = RealOwner;
+    CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
+}
+
+void Test_Subscribe_BadArg(void)
+{
+    CFE_SB_PipeId_t PipeId;
+
+    PipeId = CFE_SB_INVALID_PIPE;
+    CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, 2, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
+    CFE_SB_SubscribeFull(SB_UT_FIRST_VALID_MID, PipeId, CFE_SB_DEFAULT_QOS, CFE_PLATFORM_SB_DEFAULT_MSG_LIMIT, 2);
+
+    CFE_UtAssert_EVENTCOUNT(1);
+    CFE_UtAssert_EVENTSENT(CFE_SB_SUB_ARG_ERR_EID);
+
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
 
@@ -2601,21 +2593,24 @@ void Test_Unsubscribe_Basic(void)
 {
     CFE_SB_PipeId_t TestPipe  = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t  MsgId     = SB_UT_INTERMEDIATE_VALID_MID;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe, PipeDepth, "TestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     CFE_UtAssert_SUCCESS(CFE_SB_Unsubscribe(MsgId, TestPipe));
+    CFE_UtAssert_EVENTCOUNT(1);
+    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_REMOVED_EID);
 
-    CFE_UtAssert_EVENTCOUNT(3);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    CFE_UtAssert_SUCCESS(CFE_SB_Unsubscribe(MsgId, TestPipe));
+    CFE_UtAssert_EVENTCOUNT(2);
 
     /* Check unsubscribe after unsubscribe produces event */
     UT_ClearEventHistory();
     CFE_UtAssert_SUCCESS(CFE_SB_Unsubscribe(MsgId, TestPipe));
-    CFE_UtAssert_EVENTCOUNT(2);
+    CFE_UtAssert_EVENTCOUNT(1);
+
     CFE_UtAssert_EVENTSENT(CFE_SB_UNSUB_NO_SUBS_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(TestPipe));
@@ -2628,19 +2623,19 @@ void Test_Unsubscribe_AppId(void)
 {
     CFE_SB_PipeId_t TestPipe  = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t  MsgId     = SB_UT_TLM_MID;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
     CFE_ES_AppId_t  CallerId;
 
     CFE_UtAssert_SETUP(CFE_ES_GetAppID(&CallerId));
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe, PipeDepth, "TestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     CFE_UtAssert_SUCCESS(CFE_SB_UnsubscribeWithAppId(MsgId, TestPipe, CallerId));
 
-    CFE_UtAssert_EVENTCOUNT(3);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    CFE_UtAssert_EVENTCOUNT(1);
+    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_REMOVED_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(TestPipe));
 }
@@ -2652,16 +2647,17 @@ void Test_Unsubscribe_Local(void)
 {
     CFE_SB_PipeId_t TestPipe  = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t  MsgId     = SB_UT_TLM_MID;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe, PipeDepth, "TestPipe"));
-    CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe));
+    CFE_UtAssert_SETUP(CFE_SB_SubscribeLocal(MsgId, TestPipe, 1));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
-    CFE_UtAssert_SUCCESS(CFE_SB_UnsubscribeLocal(SB_UT_LAST_VALID_MID, TestPipe));
+    CFE_UtAssert_SUCCESS(CFE_SB_UnsubscribeLocal(MsgId, TestPipe));
 
-    CFE_UtAssert_EVENTCOUNT(4);
+    CFE_UtAssert_EVENTCOUNT(1);
 
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_REMOVED_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(TestPipe));
 }
@@ -2674,10 +2670,11 @@ void Test_Unsubscribe_InvalParam(void)
     CFE_SB_PipeId_t TestPipe = CFE_SB_INVALID_PIPE;
     CFE_ES_AppId_t  CallerId;
     CFE_SB_PipeD_t *PipeDscPtr;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
     CFE_SB_PipeId_t SavedPipeId;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe, PipeDepth, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* Perform test using a bad message ID */
     UtAssert_INT32_EQ(CFE_SB_Unsubscribe(SB_UT_ALTERNATE_INVALID_MID, TestPipe), CFE_SB_BAD_ARGUMENT);
@@ -2702,8 +2699,7 @@ void Test_Unsubscribe_InvalParam(void)
     /* We must restore the old value so CFE_SB_DeletePipe() works */
     PipeDscPtr->PipeId = SavedPipeId;
 
-    CFE_UtAssert_EVENTCOUNT(4);
-
+    CFE_UtAssert_EVENTCOUNT(3);
     CFE_UtAssert_EVENTSENT(CFE_SB_UNSUB_ARG_ERR_EID);
     CFE_UtAssert_EVENTSENT(CFE_SB_UNSUB_INV_PIPE_EID);
 
@@ -2717,7 +2713,7 @@ void Test_Unsubscribe_NoMatch(void)
 {
     CFE_SB_PipeId_t TestPipe  = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t  MsgId     = SB_UT_TLM_MID;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
 
     /* Create pipe, subscribe, unsubscribe */
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe, PipeDepth, "TestPipe"));
@@ -2744,15 +2740,15 @@ void Test_Unsubscribe_InvalidPipe(void)
 {
     CFE_SB_PipeId_t TestPipe  = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t  MsgId     = SB_UT_TLM_MID;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe, PipeDepth, "TestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     UtAssert_INT32_EQ(CFE_SB_Unsubscribe(MsgId, SB_UT_ALTERNATE_INVALID_PIPEID), CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(3);
-
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_UNSUB_INV_PIPE_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(TestPipe));
@@ -2770,8 +2766,8 @@ void Test_Unsubscribe_InvalidPipeOwner(void)
     uint16          PipeDepth = 10;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
-
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* Change owner of pipe through memory corruption */
     PipeDscPtr = CFE_SB_LocatePipeDescByID(PipeId);
@@ -2781,8 +2777,7 @@ void Test_Unsubscribe_InvalidPipeOwner(void)
     PipeDscPtr->AppId = UT_SB_AppID_Modify(RealOwner, 1);
     UtAssert_INT32_EQ(CFE_SB_Unsubscribe(MsgId, PipeId), CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(3);
-
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_UNSUB_INV_CALLER_EID);
 
     PipeDscPtr->AppId = RealOwner;
@@ -2800,7 +2795,7 @@ void Test_Unsubscribe_FirstDestWithMany(void)
     CFE_SB_PipeId_t TestPipe1 = CFE_SB_INVALID_PIPE;
     CFE_SB_PipeId_t TestPipe2 = CFE_SB_INVALID_PIPE;
     CFE_SB_PipeId_t TestPipe3 = CFE_SB_INVALID_PIPE;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe1, PipeDepth, "TestPipe1"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe2, PipeDepth, "TestPipe2"));
@@ -2808,12 +2803,11 @@ void Test_Unsubscribe_FirstDestWithMany(void)
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe1));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe2));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe3));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     CFE_UtAssert_SUCCESS(CFE_SB_Unsubscribe(MsgId, TestPipe1));
 
-    CFE_UtAssert_EVENTCOUNT(7);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_REMOVED_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(TestPipe1));
@@ -2831,7 +2825,7 @@ void Test_Unsubscribe_MiddleDestWithMany(void)
     CFE_SB_PipeId_t TestPipe1 = CFE_SB_INVALID_PIPE;
     CFE_SB_PipeId_t TestPipe2 = CFE_SB_INVALID_PIPE;
     CFE_SB_PipeId_t TestPipe3 = CFE_SB_INVALID_PIPE;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe1, PipeDepth, "TestPipe1"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe2, PipeDepth, "TestPipe2"));
@@ -2839,12 +2833,11 @@ void Test_Unsubscribe_MiddleDestWithMany(void)
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe1));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe2));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe3));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     CFE_UtAssert_SUCCESS(CFE_SB_Unsubscribe(MsgId, TestPipe2));
 
-    CFE_UtAssert_EVENTCOUNT(7);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_REMOVED_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(TestPipe1));
@@ -2861,9 +2854,8 @@ void Test_Unsubscribe_GetDestPtr(void)
     CFE_SB_MsgId_t    MsgId     = SB_UT_CMD_MID;
     CFE_SB_PipeId_t   TestPipe1 = CFE_SB_INVALID_PIPE;
     CFE_SB_PipeId_t   TestPipe2 = CFE_SB_INVALID_PIPE;
-    uint16            PipeDepth = 50;
+    uint16            PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
     CFE_SBR_RouteId_t RouteId;
-
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe1, PipeDepth, "TestPipe1"));
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&TestPipe2, PipeDepth, "TestPipe2"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, TestPipe1));
@@ -3062,11 +3054,11 @@ void Test_TransmitTxn_FindDestinations(void)
     CFE_SB_TransmitTxn_State_t TxnBuf;
     CFE_SB_MessageTxn_State_t *Txn;
     CFE_SB_BufferD_t           BufDsc;
-    CFE_SB_PipeD_t *           PipeDscPtr;
+    CFE_SB_PipeD_t            *PipeDscPtr;
     CFE_SB_PipeId_t            PipeId = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t             MsgId  = SB_UT_TLM_MID;
     CFE_SBR_RouteId_t          RouteId;
-    CFE_SB_DestinationD_t *    DestPtr;
+    CFE_SB_DestinationD_t     *DestPtr;
 
     memset(&BufDsc, 0, sizeof(BufDsc));
     CFE_SB_TrackingListReset(&BufDsc.Link); /* so tracking list ops work */
@@ -3150,9 +3142,9 @@ void Test_TransmitTxn_FindDestinations(void)
     DestPtr->Active = CFE_SB_ACTIVE;
 
     /* Pipe "Ignore Mine" Option Case w/Matching AppID */
-    Txn               = CFE_SB_TransmitTxn_Init(&TxnBuf, &BufDsc.Content);
-    Txn->RoutingMsgId = MsgId;
-    PipeDscPtr->Opts |= CFE_SB_PIPEOPTS_IGNOREMINE;
+    Txn                = CFE_SB_TransmitTxn_Init(&TxnBuf, &BufDsc.Content);
+    Txn->RoutingMsgId  = MsgId;
+    PipeDscPtr->Opts  |= CFE_SB_PIPEOPTS_IGNOREMINE;
     UtAssert_VOIDCALL(CFE_SB_TransmitTxn_FindDestinations(Txn, &BufDsc));
     UtAssert_ZERO(Txn->NumPipes);
     UtAssert_UINT32_EQ(BufDsc.UseCount, 0);
@@ -3322,57 +3314,105 @@ void Test_MessageTxn_GetEventDetails(void)
     UtAssert_ZERO(EvReqBit);
 
     memset(EvtMsg, 0xAA, sizeof(EvtMsg));
-    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn, NULL, CFE_SB_SEND_BAD_ARG_EID, MyTskId, EvtMsg,
-                                                        sizeof(EvtMsg), &EvType, &EvReqBit));
+    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn,
+                                                        NULL,
+                                                        CFE_SB_SEND_BAD_ARG_EID,
+                                                        MyTskId,
+                                                        EvtMsg,
+                                                        sizeof(EvtMsg),
+                                                        &EvType,
+                                                        &EvReqBit));
     UtAssert_NONZERO(EvtMsg[0]);
     UtAssert_NOT_NULL(memchr(EvtMsg, 0, sizeof(EvtMsg)));
     UtAssert_UINT32_EQ(EvReqBit, CFE_SB_SEND_BAD_ARG_EID_BIT);
 
     memset(EvtMsg, 0xAA, sizeof(EvtMsg));
-    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn, NULL, CFE_SB_SEND_INV_MSGID_EID, MyTskId, EvtMsg,
-                                                        sizeof(EvtMsg), &EvType, &EvReqBit));
+    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn,
+                                                        NULL,
+                                                        CFE_SB_SEND_INV_MSGID_EID,
+                                                        MyTskId,
+                                                        EvtMsg,
+                                                        sizeof(EvtMsg),
+                                                        &EvType,
+                                                        &EvReqBit));
     UtAssert_NONZERO(EvtMsg[0]);
     UtAssert_UINT32_EQ(EvReqBit, CFE_SB_SEND_INV_MSGID_EID_BIT);
     UtAssert_NOT_NULL(memchr(EvtMsg, 0, sizeof(EvtMsg)));
 
     memset(EvtMsg, 0xAA, sizeof(EvtMsg));
-    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn, NULL, CFE_SB_MSG_TOO_BIG_EID, MyTskId, EvtMsg,
-                                                        sizeof(EvtMsg), &EvType, &EvReqBit));
+    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn,
+                                                        NULL,
+                                                        CFE_SB_MSG_TOO_BIG_EID,
+                                                        MyTskId,
+                                                        EvtMsg,
+                                                        sizeof(EvtMsg),
+                                                        &EvType,
+                                                        &EvReqBit));
     UtAssert_NONZERO(EvtMsg[0]);
     UtAssert_NOT_NULL(memchr(EvtMsg, 0, sizeof(EvtMsg)));
     UtAssert_UINT32_EQ(EvReqBit, CFE_SB_MSG_TOO_BIG_EID_BIT);
 
     memset(EvtMsg, 0xAA, sizeof(EvtMsg));
-    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn, NULL, CFE_SB_SEND_NO_SUBS_EID, MyTskId, EvtMsg,
-                                                        sizeof(EvtMsg), &EvType, &EvReqBit));
+    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn,
+                                                        NULL,
+                                                        CFE_SB_SEND_NO_SUBS_EID,
+                                                        MyTskId,
+                                                        EvtMsg,
+                                                        sizeof(EvtMsg),
+                                                        &EvType,
+                                                        &EvReqBit));
     UtAssert_NONZERO(EvtMsg[0]);
     UtAssert_NOT_NULL(memchr(EvtMsg, 0, sizeof(EvtMsg)));
     UtAssert_UINT32_EQ(EvReqBit, CFE_SB_SEND_NO_SUBS_EID_BIT);
 
     memset(EvtMsg, 0xAA, sizeof(EvtMsg));
-    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn, &Entry, CFE_SB_GET_BUF_ERR_EID, MyTskId, EvtMsg,
-                                                        sizeof(EvtMsg), &EvType, &EvReqBit));
+    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn,
+                                                        &Entry,
+                                                        CFE_SB_GET_BUF_ERR_EID,
+                                                        MyTskId,
+                                                        EvtMsg,
+                                                        sizeof(EvtMsg),
+                                                        &EvType,
+                                                        &EvReqBit));
     UtAssert_NONZERO(EvtMsg[0]);
     UtAssert_NOT_NULL(memchr(EvtMsg, 0, sizeof(EvtMsg)));
     UtAssert_UINT32_EQ(EvReqBit, CFE_SB_GET_BUF_ERR_EID_BIT);
 
     memset(EvtMsg, 0xAA, sizeof(EvtMsg));
-    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn, &Entry, CFE_SB_MSGID_LIM_ERR_EID, MyTskId, EvtMsg,
-                                                        sizeof(EvtMsg), &EvType, &EvReqBit));
+    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn,
+                                                        &Entry,
+                                                        CFE_SB_MSGID_LIM_ERR_EID,
+                                                        MyTskId,
+                                                        EvtMsg,
+                                                        sizeof(EvtMsg),
+                                                        &EvType,
+                                                        &EvReqBit));
     UtAssert_NONZERO(EvtMsg[0]);
     UtAssert_NOT_NULL(memchr(EvtMsg, 0, sizeof(EvtMsg)));
     UtAssert_UINT32_EQ(EvReqBit, CFE_SB_MSGID_LIM_ERR_EID_BIT);
 
     memset(EvtMsg, 0xAA, sizeof(EvtMsg));
-    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn, &Entry, CFE_SB_Q_FULL_ERR_EID, MyTskId, EvtMsg,
-                                                        sizeof(EvtMsg), &EvType, &EvReqBit));
+    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn,
+                                                        &Entry,
+                                                        CFE_SB_Q_FULL_ERR_EID,
+                                                        MyTskId,
+                                                        EvtMsg,
+                                                        sizeof(EvtMsg),
+                                                        &EvType,
+                                                        &EvReqBit));
     UtAssert_NONZERO(EvtMsg[0]);
     UtAssert_NOT_NULL(memchr(EvtMsg, 0, sizeof(EvtMsg)));
     UtAssert_UINT32_EQ(EvReqBit, CFE_SB_Q_FULL_ERR_EID_BIT);
 
     memset(EvtMsg, 0xAA, sizeof(EvtMsg));
-    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn, NULL, CFE_SB_Q_WR_ERR_EID, MyTskId, EvtMsg,
-                                                        sizeof(EvtMsg), &EvType, &EvReqBit));
+    UtAssert_VOIDCALL(CFE_SB_MessageTxn_GetEventDetails(&Txn,
+                                                        NULL,
+                                                        CFE_SB_Q_WR_ERR_EID,
+                                                        MyTskId,
+                                                        EvtMsg,
+                                                        sizeof(EvtMsg),
+                                                        &EvType,
+                                                        &EvReqBit));
     UtAssert_NONZERO(EvtMsg[0]);
     UtAssert_NOT_NULL(memchr(EvtMsg, 0, sizeof(EvtMsg)));
     UtAssert_UINT32_EQ(EvReqBit, CFE_SB_Q_WR_ERR_EID_BIT);
@@ -3414,9 +3454,8 @@ void Test_MessageTxn_ReportSingleEvent(void)
     /* Note that with context != NULL, it looks up the pipe name, which generates a debug event */
     UT_ClearEventHistory();
     UtAssert_BOOL_TRUE(CFE_SB_MessageTxn_ReportSingleEvent(&Txn, &Entry, CFE_SB_Q_WR_ERR_EID));
-    CFE_UtAssert_EVENTCOUNT(2);
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_Q_WR_ERR_EID);
-    CFE_UtAssert_EVENTSENT(CFE_SB_GETPIPENAME_EID);
 
     /* Check that the loop-avoidance works */
     CFE_SB_RequestToSendEvent(MyTskId, CFE_SB_MSG_TOO_BIG_EID_BIT);
@@ -3498,9 +3537,48 @@ void Test_TransmitMsg_API(void)
     SB_UT_ADD_SUBTEST(Test_TransmitTxn_FindDestinations);
     SB_UT_ADD_SUBTEST(Test_TransmitTxn_PipeHandler);
     SB_UT_ADD_SUBTEST(Test_TransmitTxn_Execute);
+    SB_UT_ADD_SUBTEST(Test_TransmitBufferWithRoute);
 
     SB_UT_ADD_SUBTEST(Test_AllocateMessageBuffer);
     SB_UT_ADD_SUBTEST(Test_ReleaseMessageBuffer);
+}
+
+void Test_TransmitBufferWithRoute(void)
+{
+    /* Test case for:
+     * CFE_Status_t CFE_SB_TransmitBufferWithRoute(CFE_SB_Buffer_t *BufPtr, CFE_MSG_Size_t BufSize, CFE_SB_MsgId_t
+     * RoutingMsgId, bool EnableUpdate, int32 TimeOut);
+     */
+
+    CFE_SB_Buffer_t       *SendPtr;
+    const CFE_SB_Buffer_t *ReceivePtr = NULL;
+    CFE_SB_PipeId_t        PipeId     = CFE_SB_INVALID_PIPE;
+    CFE_SB_MsgId_t         MsgId      = SB_UT_TLM_MID;
+    CFE_SB_MsgId_t         RecvMsgId  = CFE_SB_INVALID_MSG_ID;
+    size_t                 RecvSize;
+
+    static const uint8_t RandomBytes[] = { 0x4a, 0x75, 0x62, 0x34, 0x1d, 0xa5, 0x48, 0x5b, 0xc6, 0xb4, 0x40, 0x3f };
+
+    CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, 3, "TestPipe"));
+    CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+
+    UtAssert_NOT_NULL(SendPtr = CFE_SB_AllocateMessageBuffer(sizeof(SB_UT_Test_Tlm_t)));
+    memcpy(SendPtr, RandomBytes, sizeof(RandomBytes));
+
+    /* Test a successful pass */
+    CFE_UtAssert_SUCCESS(CFE_SB_TransmitBufferWithRoute(SendPtr, sizeof(RandomBytes), MsgId, false, CFE_SB_POLL));
+    CFE_UtAssert_SUCCESS(CFE_SB_ReceiveBufferWithRoute(PipeId, &ReceivePtr, &RecvSize, &RecvMsgId, false, CFE_SB_POLL));
+
+    UtAssert_ADDRESS_EQ(SendPtr, ReceivePtr);
+    UtAssert_EQ(size_t, RecvSize, sizeof(RandomBytes));
+    CFE_UtAssert_MSGID_EQ(RecvMsgId, MsgId);
+
+    /* Test bad input */
+    UtAssert_INT32_EQ(CFE_SB_TransmitBufferWithRoute(NULL, 0, MsgId, false, CFE_SB_POLL), CFE_SB_BAD_ARGUMENT);
+    UtAssert_INT32_EQ(CFE_SB_TransmitBufferWithRoute(SendPtr, sizeof(RandomBytes), MsgId, false, -1000),
+                      CFE_SB_BAD_ARGUMENT);
+
+    CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
 
 /*
@@ -3575,20 +3653,62 @@ void Test_TransmitMsg_BasicSend(void)
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetMsgId), &MsgId, sizeof(MsgId), false);
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &Size, sizeof(Size), false);
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &Type, sizeof(Type), false);
 
     CFE_UtAssert_SUCCESS(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true));
 
-    CFE_UtAssert_EVENTCOUNT(2);
+    CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
+
+    /* Repeated test case with slight modification to simulate failure of
+     * CFE_MSG_OriginationAction() in cfe_sb_priv.c in function
+     * CFE_SB_TransmitTxn_FindDestinations() which gets called by
+     * CFE_SB_TransmitMsg. This uses a Hook for OriginationAction */
+
+    memset(&TlmPkt, 0, sizeof(TlmPkt));
+
+    CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
+    CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetMsgId), &MsgId, sizeof(MsgId), false);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &Size, sizeof(Size), false);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &Type, sizeof(Type), false);
+
+    UT_SetHookFunction(UT_KEY(CFE_MSG_OriginationAction), (UT_HookFunc_t)(SB_UT_OriginationActionHook), NULL);
+    CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true);
+    UT_SetHookFunction(UT_KEY(CFE_MSG_OriginationAction), NULL, NULL);
+
+    CFE_UtAssert_EVENTCOUNT(3);
+
+    CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
+
+    /* Repeated test case with slight modification to simulate failure of
+     * CFE_MSG_OriginationAction() in cfe_sb_priv.c in function
+     * CFE_SB_TransmitTxn_FindDestinations() which gets called by
+     * CFE_SB_TransmitMsg. This uses a Handler for OriginationAction.  */
+
+    memset(&TlmPkt, 0, sizeof(TlmPkt));
+
+    CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
+    CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetMsgId), &MsgId, sizeof(MsgId), false);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &Size, sizeof(Size), false);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &Type, sizeof(Type), false);
+
+    UT_SetHandlerFunction(UT_KEY(CFE_MSG_OriginationAction), (UT_HandlerFunc_t)(SB_UT_OriginationActionHandler), NULL);
+    CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true);
+    UT_SetHandlerFunction(UT_KEY(CFE_MSG_OriginationAction), NULL, NULL);
+
+    CFE_UtAssert_EVENTCOUNT(6);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
 
 /* Set sequence count hook */
-static int32 UT_CheckSetSequenceCount(void *UserObj, int32 StubRetcode, uint32 CallCount,
-                                      const UT_StubContext_t *Context)
+static int32
+UT_CheckSetSequenceCount(void *UserObj, int32 StubRetcode, uint32 CallCount, const UT_StubContext_t *Context)
 {
     CFE_MSG_SequenceCount_t *SeqCntPtr = UserObj;
 
@@ -3700,6 +3820,8 @@ void Test_TransmitMsg_QueuePutError(void)
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId4Error, PipeDepth, "TestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId4Error));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
     UT_SetDeferredRetcode(UT_KEY(OS_QueuePut), 1, OS_ERROR);
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetMsgId), &MsgId, sizeof(MsgId), false);
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &Size, sizeof(Size), false);
@@ -3707,7 +3829,7 @@ void Test_TransmitMsg_QueuePutError(void)
 
     CFE_UtAssert_SUCCESS(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true));
 
-    CFE_UtAssert_EVENTCOUNT(4);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_Q_WR_ERR_EID);
 
@@ -3730,6 +3852,8 @@ void Test_TransmitMsg_PipeFull(void)
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "PipeFullTestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetMsgId), &MsgId, sizeof(MsgId), false);
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &Size, sizeof(Size), false);
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &Type, sizeof(Type), false);
@@ -3747,7 +3871,7 @@ void Test_TransmitMsg_PipeFull(void)
     /* Pipe overflow causes TransmitMsg to return CFE_SUCCESS */
     CFE_UtAssert_SUCCESS(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true));
 
-    CFE_UtAssert_EVENTCOUNT(4);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_Q_FULL_ERR_EID);
 
@@ -3769,6 +3893,7 @@ void Test_TransmitMsg_MsgLimitExceeded(void)
     memset(&TlmPkt, 0, sizeof(TlmPkt));
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "MsgLimTestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* Set maximum allowed messages on the pipe at one time to 1 */
     CFE_SB_SubscribeEx(MsgId, PipeId, CFE_SB_DEFAULT_QOS, 1);
@@ -3789,7 +3914,7 @@ void Test_TransmitMsg_MsgLimitExceeded(void)
      */
     CFE_UtAssert_SUCCESS(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true));
 
-    CFE_UtAssert_EVENTCOUNT(4);
+    CFE_UtAssert_EVENTCOUNT(2);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_MSGID_LIM_ERR_EID);
 
@@ -3812,6 +3937,8 @@ void Test_TransmitMsg_GetPoolBufErr(void)
     PipeDepth = 1;
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "GetPoolErrPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetMsgId), &MsgId, sizeof(MsgId), false);
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &Size, sizeof(Size), false);
 
@@ -3821,7 +3948,7 @@ void Test_TransmitMsg_GetPoolBufErr(void)
     UT_SetDeferredRetcode(UT_KEY(CFE_ES_GetPoolBuf), 1, CFE_ES_ERR_MEM_BLOCK_SIZE);
     UtAssert_INT32_EQ(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true), CFE_SB_BUF_ALOC_ERR);
 
-    CFE_UtAssert_EVENTCOUNT(3);
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_GET_BUF_ERR_EID);
 
     /* Repeat buf descriptor allocation failed with event denied */
@@ -3832,7 +3959,7 @@ void Test_TransmitMsg_GetPoolBufErr(void)
     UtAssert_INT32_EQ(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true), CFE_SB_BUF_ALOC_ERR);
 
     /* Confirm no additional events sent */
-    CFE_UtAssert_EVENTCOUNT(3);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
@@ -3883,7 +4010,7 @@ void Test_AllocateMessageBuffer(void)
 
 void Test_TransmitMsg_ZeroCopyBufferValidate(void)
 {
-    CFE_SB_Buffer_t * SendPtr;
+    CFE_SB_Buffer_t  *SendPtr;
     CFE_SB_BufferD_t  BadZeroCpyBuf;
     CFE_SB_BufferD_t *BufDscPtr;
 
@@ -3917,8 +4044,8 @@ void Test_TransmitMsg_ZeroCopyBufferValidate(void)
 */
 void Test_TransmitBuffer_IncrementSeqCnt(void)
 {
-    CFE_SB_Buffer_t *       SendPtr    = NULL;
-    CFE_SB_Buffer_t *       ReceivePtr = NULL;
+    CFE_SB_Buffer_t        *SendPtr    = NULL;
+    CFE_SB_Buffer_t        *ReceivePtr = NULL;
     CFE_SB_PipeId_t         PipeId     = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t          MsgId      = SB_UT_TLM_MID;
     uint32                  PipeDepth  = 10;
@@ -3930,8 +4057,8 @@ void Test_TransmitBuffer_IncrementSeqCnt(void)
     UT_SetHookFunction(UT_KEY(CFE_MSG_SetSequenceCount), UT_CheckSetSequenceCount, &SeqCnt);
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "ZeroCpyTestPipe"));
-
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* Create a real/valid Zero Copy handle via the API */
     SendPtr = CFE_SB_AllocateMessageBuffer(sizeof(SB_UT_Test_Tlm_t));
@@ -3953,10 +4080,6 @@ void Test_TransmitBuffer_IncrementSeqCnt(void)
     UtAssert_ADDRESS_EQ(SendPtr, ReceivePtr);
 
     UtAssert_INT32_EQ(SeqCnt, 1);
-
-    CFE_UtAssert_EVENTCOUNT(2);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
 
     /* Test again with message validation failure */
     SendPtr = CFE_SB_AllocateMessageBuffer(sizeof(SB_UT_Test_Tlm_t));
@@ -3983,8 +4106,8 @@ void Test_TransmitBuffer_IncrementSeqCnt(void)
 */
 void Test_TransmitBuffer_NoIncrement(void)
 {
-    CFE_SB_Buffer_t *       SendPtr    = NULL;
-    CFE_SB_Buffer_t *       ReceivePtr = NULL;
+    CFE_SB_Buffer_t        *SendPtr    = NULL;
+    CFE_SB_Buffer_t        *ReceivePtr = NULL;
     CFE_SB_PipeId_t         PipeId     = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t          MsgId      = SB_UT_TLM_MID;
     uint32                  PipeDepth  = 10;
@@ -3997,6 +4120,7 @@ void Test_TransmitBuffer_NoIncrement(void)
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "ZeroCpyPassTestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     SendPtr = CFE_SB_AllocateMessageBuffer(sizeof(SB_UT_Test_Tlm_t));
 
@@ -4015,10 +4139,6 @@ void Test_TransmitBuffer_NoIncrement(void)
 
     UtAssert_ADDRESS_EQ(SendPtr, ReceivePtr);
     UtAssert_INT32_EQ(SeqCnt, 22);
-
-    CFE_UtAssert_EVENTCOUNT(2);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
@@ -4078,6 +4198,7 @@ void Test_TransmitMsg_DisabledDestination(void)
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     RouteId         = CFE_SBR_GetRouteId(MsgId);
     DestPtr         = CFE_SB_GetDestPtr(RouteId, PipeId);
@@ -4089,10 +4210,6 @@ void Test_TransmitMsg_DisabledDestination(void)
 
     CFE_UtAssert_SUCCESS(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true));
 
-    CFE_UtAssert_EVENTCOUNT(2);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
-
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
 
@@ -4102,6 +4219,88 @@ void UT_CFE_MSG_Verify_CustomHandler(void *UserObj, UT_EntryKey_t FuncKey, const
 
     /* Return alternating false/true (this is needed to avoid an endless loop) */
     *IsAcceptable = (UT_GetStubCount(FuncKey) & 1) == 0;
+}
+
+void Test_ReceiveBufferWithRoute(void)
+{
+    /* Test case for:
+     * CFE_Status_t CFE_SB_ReceiveBufferWithRoute(CFE_SB_Buffer_t **BufPtr, CFE_MSG_Size_t *BufSize, CFE_SB_PipeId_t
+     * RxRoute, bool EnableVerify, int32 TimeOut);
+     */
+
+    CFE_SB_BufferD_t       BufDsc[2];
+    const void            *BufDscP[2];
+    CFE_SB_PipeId_t        PipeId;
+    CFE_SB_PipeD_t        *PipeDscPtr;
+    CFE_SB_MsgId_t         RecvMsgId;
+    size_t                 TestSize;
+    size_t                 RecvSize;
+    const CFE_SB_Buffer_t *RecvBufPtr;
+
+    UT_SetHandlerFunction(UT_KEY(CFE_MSG_VerificationAction), UT_CFE_MSG_Verify_CustomHandler, NULL);
+    CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, 3, "TestPipe"));
+    CFE_UtAssert_SETUP(CFE_SB_Subscribe(SB_UT_TLM_MID, PipeId));
+    CFE_UtAssert_SETUP(CFE_SB_Subscribe(SB_UT_CMD_MID, PipeId));
+    PipeDscPtr = CFE_SB_LocatePipeDescByID(PipeId);
+    TestSize   = 5;
+
+    memset(BufDsc, 0, sizeof(BufDsc));
+    BufDscP[0]            = &BufDsc[0];
+    BufDsc[0].ContentSize = TestSize;
+    BufDsc[0].MsgId       = SB_UT_TLM_MID;
+    BufDscP[1]            = &BufDsc[1];
+    BufDsc[1].ContentSize = TestSize + 1;
+    BufDsc[1].MsgId       = SB_UT_CMD_MID;
+    CFE_SB_TrackingListReset(&BufDsc[0].Link);
+    CFE_SB_TrackingListReset(&BufDsc[1].Link);
+
+    /* Bad Input (all subsequent steps skipped) */
+    UtAssert_INT32_EQ(CFE_SB_ReceiveBufferWithRoute(PipeId, NULL, NULL, NULL, false, CFE_SB_POLL), CFE_SB_BAD_ARGUMENT);
+    UtAssert_STUB_COUNT(OS_QueueGet, 0);
+    UtAssert_STUB_COUNT(CFE_MSG_VerificationAction, 0);
+
+    /*
+     * Note for these test cases -
+     * the default stub handlers for OS_QueueGet registers data based on
+     * its OSAL ID rather than the function name key as is typical.
+     */
+
+    /* Nominal - no verify */
+    RecvBufPtr = NULL;
+    RecvMsgId  = CFE_SB_INVALID_MSG_ID;
+    RecvSize   = 0;
+    UT_SetDataBuffer(OS_ObjectIdToInteger(PipeDscPtr->SysQueueId), &BufDscP[0], sizeof(BufDscP[0]), false);
+    UtAssert_INT32_EQ(CFE_SB_ReceiveBufferWithRoute(PipeId, &RecvBufPtr, &RecvSize, &RecvMsgId, false, CFE_SB_POLL),
+                      CFE_SUCCESS);
+    UtAssert_ADDRESS_EQ(RecvBufPtr, &BufDsc[0].Content);
+    UtAssert_EQ(size_t, RecvSize, TestSize);
+    CFE_UtAssert_MSGID_EQ(RecvMsgId, SB_UT_TLM_MID);
+    UtAssert_STUB_COUNT(CFE_MSG_VerificationAction, 0);
+    UtAssert_STUB_COUNT(OS_QueueGet, 1);
+
+    /* With verify - two bufs in queue, fail verify first, then verify success */
+    RecvMsgId = CFE_SB_INVALID_MSG_ID;
+    RecvSize  = 0;
+    UT_SetDataBuffer(OS_ObjectIdToInteger(PipeDscPtr->SysQueueId), BufDscP, sizeof(BufDscP), false);
+    UtAssert_INT32_EQ(CFE_SB_ReceiveBufferWithRoute(PipeId, &RecvBufPtr, &RecvSize, &RecvMsgId, true, CFE_SB_POLL),
+                      CFE_SUCCESS);
+    UtAssert_ADDRESS_EQ(RecvBufPtr, &BufDsc[1].Content);
+    UtAssert_EQ(size_t, RecvSize, TestSize + 1);
+    CFE_UtAssert_MSGID_EQ(RecvMsgId, SB_UT_CMD_MID);
+    UtAssert_STUB_COUNT(CFE_MSG_VerificationAction, 2);
+    UtAssert_STUB_COUNT(OS_QueueGet, 3);
+
+    /* With verify - one buf in queue, fails verify, then empty queue */
+    UT_SetDataBuffer(OS_ObjectIdToInteger(PipeDscPtr->SysQueueId), &BufDscP[1], sizeof(BufDscP[1]), false);
+    UtAssert_INT32_EQ(CFE_SB_ReceiveBufferWithRoute(PipeId, &RecvBufPtr, &RecvSize, &RecvMsgId, true, CFE_SB_POLL),
+                      CFE_SB_NO_MESSAGE);
+    UtAssert_NULL(RecvBufPtr);
+    UtAssert_EQ(size_t, RecvSize, 0);
+    CFE_UtAssert_MSGID_EQ(RecvMsgId, CFE_SB_INVALID_MSG_ID);
+    UtAssert_STUB_COUNT(CFE_MSG_VerificationAction, 3);
+    UtAssert_STUB_COUNT(OS_QueueGet, 5);
+
+    CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
 
 /*
@@ -4116,15 +4315,16 @@ void Test_ReceiveBuffer_API(void)
     SB_UT_ADD_SUBTEST(Test_ReceiveBuffer_PipeReadError);
     SB_UT_ADD_SUBTEST(Test_ReceiveBuffer_PendForever);
     SB_UT_ADD_SUBTEST(Test_ReceiveBuffer_InvalidBufferPtr);
+    SB_UT_ADD_SUBTEST(Test_ReceiveBufferWithRoute);
 }
 
 static void SB_UT_PipeIdModifyHandler(void *UserObj, UT_EntryKey_t FuncKey, const UT_StubContext_t *Context)
 {
-    CFE_SB_BufferD_t **     OutData     = UT_Hook_GetArgValueByName(Context, "data", void *);
-    size_t *                size_copied = UT_Hook_GetArgValueByName(Context, "size_copied", size_t *);
+    CFE_SB_BufferD_t      **OutData     = UT_Hook_GetArgValueByName(Context, "data", void *);
+    size_t                 *size_copied = UT_Hook_GetArgValueByName(Context, "size_copied", size_t *);
     int32                   status;
     static CFE_SB_BufferD_t LocalBuf;
-    CFE_SB_PipeD_t *        PipeDscPtr = UserObj;
+    CFE_SB_PipeD_t         *PipeDscPtr = UserObj;
 
     memset(&LocalBuf, 0, sizeof(LocalBuf));
     CFE_SB_TrackingListReset(&LocalBuf.Link);
@@ -4142,7 +4342,7 @@ static void SB_UT_PipeIdModifyHandler(void *UserObj, UT_EntryKey_t FuncKey, cons
 static void SB_UT_QueueGetHandler(void *UserObj, UT_EntryKey_t FuncKey, const UT_StubContext_t *Context)
 {
     size_t **data        = (size_t **)UT_Hook_GetArgValueByName(Context, "data", void *);
-    size_t * size_copied = UT_Hook_GetArgValueByName(Context, "size_copied", size_t *);
+    size_t  *size_copied = UT_Hook_GetArgValueByName(Context, "size_copied", size_t *);
     int32    status      = OS_SUCCESS;
 
     *data = UserObj;
@@ -4166,7 +4366,7 @@ void Test_ReceiveBuffer_InvalidPipeId(void)
     CFE_SB_Buffer_t *SBBufPtr;
     CFE_SB_PipeId_t  InvalidPipeId = SB_UT_ALTERNATE_INVALID_PIPEID;
     CFE_SB_PipeId_t  PipeId        = CFE_SB_INVALID_PIPE;
-    CFE_SB_PipeD_t * PipeDscPtr;
+    CFE_SB_PipeD_t  *PipeDscPtr;
 
     UtAssert_INT32_EQ(CFE_SB_ReceiveBuffer(&SBBufPtr, InvalidPipeId, CFE_SB_POLL), CFE_SB_BAD_ARGUMENT);
 
@@ -4212,10 +4412,11 @@ void Test_ReceiveBuffer_InvalidTimeout(void)
     int32            TimeOut   = -5;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "RcvTestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     UtAssert_INT32_EQ(CFE_SB_ReceiveBuffer(&SBBufPtr, PipeId, TimeOut), CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(2);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_RCV_BAD_ARG_EID);
     UtAssert_UINT8_EQ(CFE_SB_Global.HKTlmMsg.Payload.MsgReceiveErrorCounter, 1);
@@ -4234,12 +4435,10 @@ void Test_ReceiveBuffer_Poll(void)
     uint32           PipeDepth = 10;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "RcvTestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     UtAssert_INT32_EQ(CFE_SB_ReceiveBuffer(&SBBufPtr, PipeId, CFE_SB_POLL), CFE_SB_NO_MESSAGE);
 
-    CFE_UtAssert_EVENTCOUNT(1);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
     UtAssert_UINT8_EQ(CFE_SB_Global.HKTlmMsg.Payload.MsgReceiveErrorCounter, 0);
     UtAssert_UINT8_EQ(CFE_SB_Global.HKTlmMsg.Payload.InternalErrorCounter, 0);
 
@@ -4257,13 +4456,12 @@ void Test_ReceiveBuffer_Timeout(void)
     int32            TimeOut   = 200;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "RcvTestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
     UT_SetDeferredRetcode(UT_KEY(OS_QueueGet), 1, OS_QUEUE_TIMEOUT);
 
     UtAssert_INT32_EQ(CFE_SB_ReceiveBuffer(&SBBufPtr, PipeId, TimeOut), CFE_SB_TIME_OUT);
 
-    CFE_UtAssert_EVENTCOUNT(1);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
     UtAssert_UINT8_EQ(CFE_SB_Global.HKTlmMsg.Payload.MsgReceiveErrorCounter, 0);
     UtAssert_UINT8_EQ(CFE_SB_Global.HKTlmMsg.Payload.InternalErrorCounter, 0);
 
@@ -4281,10 +4479,13 @@ void Test_ReceiveBuffer_PipeReadError(void)
     size_t           Data      = 1;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "RcvTestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
     UT_SetDeferredRetcode(UT_KEY(OS_QueueGet), 1, OS_ERROR);
+
     UtAssert_INT32_EQ(CFE_SB_ReceiveBuffer(&SBBufPtr, PipeId, CFE_SB_PEND_FOREVER), CFE_SB_PIPE_RD_ERR);
 
-    CFE_UtAssert_EVENTCOUNT(3);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_Q_RD_ERR_EID);
 
@@ -4312,7 +4513,7 @@ void Test_ReceiveBuffer_PendForever(void)
     uint32           PipeDepth = 10;
     CFE_MSG_Type_t   Type      = CFE_MSG_Type_Tlm;
     CFE_MSG_Size_t   Size      = sizeof(TlmPkt);
-    CFE_SB_PipeD_t * PipeDscPtr;
+    CFE_SB_PipeD_t  *PipeDscPtr;
 
     memset(&TlmPkt, 0, sizeof(TlmPkt));
 
@@ -4323,14 +4524,12 @@ void Test_ReceiveBuffer_PendForever(void)
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &Type, sizeof(Type), false);
     CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
     CFE_UtAssert_SETUP(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     CFE_UtAssert_SUCCESS(CFE_SB_ReceiveBuffer(&SBBufPtr, PipeId, CFE_SB_PEND_FOREVER));
 
     UtAssert_NOT_NULL(SBBufPtr);
     UtAssert_ADDRESS_EQ(&PipeDscPtr->LastBuffer->Content, SBBufPtr);
-
-    CFE_UtAssert_EVENTCOUNT(2);
-    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
 
     /* Ensure that calling a second time with no message clears the LastBuffer reference */
     UtAssert_INT32_EQ(CFE_SB_ReceiveBuffer(&SBBufPtr, PipeId, CFE_SB_PEND_FOREVER), CFE_SB_NO_MESSAGE);
@@ -4360,6 +4559,8 @@ void Test_CleanupApp_API(void)
     AppID2 = CFE_ES_APPID_C(CFE_ResourceId_FromInteger(2));
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
+
     CFE_SB_AllocateMessageBuffer(10);
 
     /* Mimic a different app ID getting a buffer */
@@ -4377,28 +4578,25 @@ void Test_CleanupApp_API(void)
     /* Attempt with a bad application ID first in order to get full branch path
      * coverage in CFE_SB_ZeroCopyReleaseAppId
      */
-    CFE_SB_CleanUpApp(CFE_ES_APPID_UNDEFINED);
+    CFE_SB_CleanUpApp(CFE_RESOURCEID_TO_ULONG(CFE_ES_APPID_UNDEFINED));
 
     /* This should have freed no buffers  */
     UtAssert_STUB_COUNT(CFE_ES_PutPoolBuf, 0);
 
     /* Attempt again with a valid application ID */
-    CFE_SB_CleanUpApp(AppID);
+    CFE_SB_CleanUpApp(CFE_RESOURCEID_TO_ULONG(AppID));
 
     /* This should have freed 2 out of the 3 buffers -
      * the ones which were gotten by this app. */
     UtAssert_STUB_COUNT(CFE_ES_PutPoolBuf, 2);
 
     /* Clean up the second App */
-    CFE_SB_CleanUpApp(AppID2);
+    CFE_SB_CleanUpApp(CFE_RESOURCEID_TO_ULONG(AppID2));
 
     /* This should have freed the last buffer */
     UtAssert_STUB_COUNT(CFE_ES_PutPoolBuf, 3);
 
-    CFE_UtAssert_EVENTCOUNT(2);
-
-    CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_ADDED_EID);
-
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_PIPE_DELETED_EID);
 }
 
@@ -4411,11 +4609,11 @@ void Test_ReceiveBuffer_InvalidBufferPtr(void)
     uint32          PipeDepth = 10;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "RcvTestPipe"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     UtAssert_INT32_EQ(CFE_SB_ReceiveBuffer(NULL, PipeId, CFE_SB_PEND_FOREVER), CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(2);
-
+    CFE_UtAssert_EVENTCOUNT(1);
     CFE_UtAssert_EVENTSENT(CFE_SB_RCV_BAD_ARG_EID);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
@@ -4442,18 +4640,9 @@ void Test_SB_Utils(void)
     SB_UT_ADD_SUBTEST(Test_CFE_SB_LocalTlmTopicIdToMsgId);
 }
 
-static void UT_SB_Setup_MsgHdrSize(bool HasSec, CFE_MSG_Type_t MsgType)
-{
-    UT_ResetState(UT_KEY(CFE_MSG_GetHasSecondaryHeader));
-    UT_ResetState(UT_KEY(CFE_MSG_GetType));
-
-    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetHasSecondaryHeader), &HasSec, sizeof(HasSec), true);
-    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &MsgType, sizeof(MsgType), true);
-}
-
 static void UT_SB_Check_MsgHdrSize(void *BasePtr, bool HasSec, CFE_MSG_Type_t MsgType, size_t ExpectedPayloadOffset)
 {
-    UT_SB_Setup_MsgHdrSize(HasSec, MsgType);
+    UT_SB_Setup_MsgHdrSize(HasSec, MsgType, ExpectedPayloadOffset + 8, ExpectedPayloadOffset);
 
     UtAssert_EQ(size_t, CFE_SB_MsgHdrSize(BasePtr), ExpectedPayloadOffset);
 }
@@ -4492,7 +4681,7 @@ static void UT_SB_Check_GetUserData(void *BasePtr, bool HasSec, CFE_MSG_Type_t M
 {
     const uint8_t *ExpectedPayloadPtr = (const uint8_t *)BasePtr + ExpectedPayloadOffset;
 
-    UT_SB_Setup_MsgHdrSize(HasSec, MsgType);
+    UT_SB_Setup_MsgHdrSize(HasSec, MsgType, ExpectedPayloadOffset + 8, ExpectedPayloadOffset);
 
     UtAssert_ADDRESS_EQ(CFE_SB_GetUserData(BasePtr), ExpectedPayloadPtr);
 }
@@ -4586,8 +4775,7 @@ void Test_CFE_SB_SetGetUserDataLength(void)
     memset(&msg, 0, sizeof(msg));
 
     /* Pass through functions */
-    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetHasSecondaryHeader), &hassec, sizeof(hassec), false);
-    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &type, sizeof(type), false);
+    UT_SB_Setup_MsgHdrSize(hassec, type, size, size - sizeof(CFE_MSG_Message_t));
     UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &size, sizeof(size), false);
     UtAssert_INT32_EQ(CFE_SB_GetUserDataLength(&msg), size - sizeof(CFE_MSG_Message_t));
 
@@ -4602,12 +4790,11 @@ void Test_CFE_SB_SetGetUserDataLength(void)
      */
     UtAssert_VOIDCALL(CFE_SB_GetUserDataLength(NULL));
 
-    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetHasSecondaryHeader), &hassec, sizeof(hassec), false);
-    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &type, sizeof(type), false);
+    UT_SB_Setup_MsgHdrSize(hassec, type, size, size - sizeof(CFE_MSG_Message_t));
     UtAssert_VOIDCALL(CFE_SB_SetUserDataLength(&msg, 0));
     UtAssert_VOIDCALL(CFE_SB_SetUserDataLength(NULL, 0));
-    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetHasSecondaryHeader), &hassec, sizeof(hassec), false);
-    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &type, sizeof(type), false);
+
+    UT_SB_Setup_MsgHdrSize(hassec, type, size, size - sizeof(CFE_MSG_Message_t));
     UtAssert_VOIDCALL(CFE_SB_SetUserDataLength(&msg, CFE_MISSION_SB_MAX_SB_MSG_SIZE + 1));
 }
 
@@ -4631,16 +4818,16 @@ void Test_CFE_SB_CmdTopicIdToMsgId(void)
 {
     CFE_SB_MsgId_Atom_t MsgIdVal1;
     CFE_SB_MsgId_Atom_t MsgIdVal2;
-    bool ReturnCode1 = false;
-    bool ReturnCode2 = false;
+    bool                ReturnCode1 = false;
+    bool                ReturnCode2 = false;
 
-    MsgIdVal1 = CFE_SB_CmdTopicIdToMsgId(1, 1);
+    MsgIdVal1   = CFE_SB_CmdTopicIdToMsgId(1, 1);
     ReturnCode1 = CFE_SB_IsValidMsgId(CFE_SB_ValueToMsgId(MsgIdVal1));
 
-    MsgIdVal2 = CFE_SB_CmdTopicIdToMsgId(1, 0);
+    MsgIdVal2   = CFE_SB_CmdTopicIdToMsgId(1, 0);
     ReturnCode2 = CFE_SB_IsValidMsgId(CFE_SB_ValueToMsgId(MsgIdVal2));
 
-    if(MsgIdVal1 == 0 || MsgIdVal2 == 0)
+    if (MsgIdVal1 == 0 || MsgIdVal2 == 0)
     {
         /* Macro does not exist. Topic ID has not been implemented. */
         UtAssert_MIR("Topic ID has not been implemented. ");
@@ -4656,16 +4843,16 @@ void Test_CFE_SB_TlmTopicIdToMsgId(void)
 {
     CFE_SB_MsgId_Atom_t MsgIdVal1;
     CFE_SB_MsgId_Atom_t MsgIdVal2;
-    bool ReturnCode1 = false;
-    bool ReturnCode2 = false;
+    bool                ReturnCode1 = false;
+    bool                ReturnCode2 = false;
 
-    MsgIdVal1 = CFE_SB_TlmTopicIdToMsgId(1, 1);
+    MsgIdVal1   = CFE_SB_TlmTopicIdToMsgId(1, 1);
     ReturnCode1 = CFE_SB_IsValidMsgId(CFE_SB_ValueToMsgId(MsgIdVal1));
 
-    MsgIdVal2 = CFE_SB_TlmTopicIdToMsgId(1, 0);
+    MsgIdVal2   = CFE_SB_TlmTopicIdToMsgId(1, 0);
     ReturnCode2 = CFE_SB_IsValidMsgId(CFE_SB_ValueToMsgId(MsgIdVal2));
 
-    if(MsgIdVal1 == 0 || MsgIdVal2 == 0)
+    if (MsgIdVal1 == 0 || MsgIdVal2 == 0)
     {
         /* Macro does not exist. Topic ID has not been implemented. */
         UtAssert_MIR("Topic ID has not been implemented. ");
@@ -4680,11 +4867,11 @@ void Test_CFE_SB_TlmTopicIdToMsgId(void)
 void Test_CFE_SB_GlobalCmdTopicIdToMsgId(void)
 {
     CFE_SB_MsgId_Atom_t MsgIdVal;
-    bool ReturnCode = false;
+    bool                ReturnCode = false;
 
-    MsgIdVal = CFE_SB_GlobalCmdTopicIdToMsgId(2);
+    MsgIdVal   = CFE_SB_GlobalCmdTopicIdToMsgId(2);
     ReturnCode = CFE_SB_IsValidMsgId(CFE_SB_ValueToMsgId(MsgIdVal));
-    if(MsgIdVal == 0)
+    if (MsgIdVal == 0)
     {
         /* Macro does not exist. Topic ID has not been implemented. */
         UtAssert_MIR("Topic ID has not been implemented. ");
@@ -4698,11 +4885,11 @@ void Test_CFE_SB_GlobalCmdTopicIdToMsgId(void)
 void Test_CFE_SB_GlobalTlmTopicIdToMsgId(void)
 {
     CFE_SB_MsgId_Atom_t MsgIdVal;
-    bool ReturnCode = false;
+    bool                ReturnCode = false;
 
-    MsgIdVal = CFE_SB_GlobalTlmTopicIdToMsgId(2);
+    MsgIdVal   = CFE_SB_GlobalTlmTopicIdToMsgId(2);
     ReturnCode = CFE_SB_IsValidMsgId(CFE_SB_ValueToMsgId(MsgIdVal));
-    if(MsgIdVal == 0)
+    if (MsgIdVal == 0)
     {
         /* Macro does not exist. Topic ID has not been implemented. */
         UtAssert_MIR("Topic ID has not been implemented. ");
@@ -4716,11 +4903,11 @@ void Test_CFE_SB_GlobalTlmTopicIdToMsgId(void)
 void Test_CFE_SB_LocalCmdTopicIdToMsgId(void)
 {
     CFE_SB_MsgId_Atom_t MsgIdVal;
-    bool ReturnCode = false;
+    bool                ReturnCode = false;
 
-    MsgIdVal = CFE_SB_LocalCmdTopicIdToMsgId(3);
+    MsgIdVal   = CFE_SB_LocalCmdTopicIdToMsgId(3);
     ReturnCode = CFE_SB_IsValidMsgId(CFE_SB_ValueToMsgId(MsgIdVal));
-    if(MsgIdVal == 0)
+    if (MsgIdVal == 0)
     {
         /* Macro does not exist. Topic ID has not been implemented. */
         UtAssert_MIR("Topic ID has not been implemented. ");
@@ -4734,11 +4921,11 @@ void Test_CFE_SB_LocalCmdTopicIdToMsgId(void)
 void Test_CFE_SB_LocalTlmTopicIdToMsgId(void)
 {
     CFE_SB_MsgId_Atom_t MsgIdVal;
-    bool ReturnCode = false;
+    bool                ReturnCode = false;
 
-    MsgIdVal = CFE_SB_LocalTlmTopicIdToMsgId(3);
+    MsgIdVal   = CFE_SB_LocalTlmTopicIdToMsgId(3);
     ReturnCode = CFE_SB_IsValidMsgId(CFE_SB_ValueToMsgId(MsgIdVal));
-    if(MsgIdVal == 0)
+    if (MsgIdVal == 0)
     {
         /* Macro does not exist. Topic ID has not been implemented. */
         UtAssert_MIR("Topic ID has not been implemented. ");
@@ -4788,6 +4975,8 @@ void Test_SB_SpecialCases(void)
     SB_UT_ADD_SUBTEST(Test_CFE_SB_Buffers);
     SB_UT_ADD_SUBTEST(Test_CFE_SB_BadPipeInfo);
     SB_UT_ADD_SUBTEST(Test_ReceiveBuffer_UnsubResubPath);
+    SB_UT_ADD_SUBTEST(Test_ReceiveBuffer_FalseEndpoint);
+    SB_UT_ADD_SUBTEST(Test_RecieveBuffer_VerificationFail);
     SB_UT_ADD_SUBTEST(Test_MessageString);
 }
 
@@ -4812,7 +5001,7 @@ void Test_OS_MutSem_ErrLogic(void)
 {
     CFE_SB_PipeId_t PipeId    = CFE_SB_INVALID_PIPE;
     CFE_SB_MsgId_t  MsgId     = SB_UT_CMD_MID;
-    uint16          PipeDepth = 50;
+    uint16          PipeDepth = CFE_PLATFORM_SB_CMD_PIPE_DEPTH;
 
     UT_SetDeferredRetcode(UT_KEY(OS_MutSemTake), 1, OS_SEM_FAILURE);
     UT_SetDeferredRetcode(UT_KEY(OS_MutSemGive), 2, OS_SEM_FAILURE);
@@ -4875,7 +5064,7 @@ void Test_CFE_SB_Buffers(void)
 {
     int32 ExpRtn;
 
-    CFE_SB_BufferD_t *     bd;
+    CFE_SB_BufferD_t      *bd;
     CFE_SB_DestinationD_t *destptr;
 
     CFE_SB_Global.StatTlmMsg.Payload.MemInUse     = 0;
@@ -4935,6 +5124,7 @@ void Test_CFE_SB_BadPipeInfo(void)
     CFE_ES_AppId_t  AppID;
 
     CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "TestPipe1"));
+    UT_ClearEventHistory(); /* Clear events generated during test setup */
 
     /* Set the pipe ID to an erroneous value and attempt to delete the pipe */
     PipeDscPtr         = CFE_SB_LocatePipeDescByID(PipeId);
@@ -4942,7 +5132,7 @@ void Test_CFE_SB_BadPipeInfo(void)
     CFE_ES_GetAppID(&AppID);
     UtAssert_INT32_EQ(CFE_SB_DeletePipeFull(SB_UT_PIPEID_0, AppID), CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(2);
+    CFE_UtAssert_EVENTCOUNT(1);
 
     /* Reset the pipe ID and delete the pipe */
     PipeDscPtr->PipeId = PipeId;
@@ -4951,7 +5141,7 @@ void Test_CFE_SB_BadPipeInfo(void)
         CFE_SB_SubscribeFull(SB_UT_FIRST_VALID_MID, PipeId, CFE_SB_DEFAULT_QOS, CFE_PLATFORM_SB_DEFAULT_MSG_LIMIT, 2),
         CFE_SB_BAD_ARGUMENT);
 
-    CFE_UtAssert_EVENTCOUNT(4);
+    CFE_UtAssert_EVENTCOUNT(2);
 
     CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
 }
@@ -4985,6 +5175,90 @@ void Test_ReceiveBuffer_UnsubResubPath(void)
 
     UtAssert_NOT_NULL(SBBufPtr);
 
+    CFE_UtAssert_EVENTCOUNT(4);
+
+    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_REMOVED_EID);
+
+    CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
+}
+
+/*
+** Test receiving a message response to an unsubscribing to message, then
+** resubscribing to it while it's in the pipe however with Txn->IsEndpoint
+** being set to false (setting the verify flag to false).
+*/
+void Test_ReceiveBuffer_FalseEndpoint(void)
+{
+    CFE_SB_Buffer_t *SBBufPtr;
+    CFE_SB_MsgId_t   MsgId  = SB_UT_TLM_MID;
+    CFE_SB_PipeId_t  PipeId = CFE_SB_INVALID_PIPE;
+    SB_UT_Test_Tlm_t TlmPkt;
+    uint32           PipeDepth = 10;
+    CFE_MSG_Type_t   Type      = CFE_MSG_Type_Tlm;
+    CFE_MSG_Size_t   Size      = sizeof(TlmPkt);
+
+    memset(&TlmPkt, 0, sizeof(TlmPkt));
+
+    CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "RcvTestPipe"));
+    CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetMsgId), &MsgId, sizeof(MsgId), false);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &Size, sizeof(Size), false);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &Type, sizeof(Type), false);
+    CFE_UtAssert_SETUP(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true));
+
+    CFE_UtAssert_SETUP(CFE_SB_Unsubscribe(MsgId, PipeId));
+    CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    /* Hook function for CFE_ES_RecieveBuffer is not possible (the hook
+     * function doesn't actually run) so a new function is defined instead. */
+    CFE_UtAssert_SUCCESS(SB_UT_RecieveBuffer_FalseEndpoint(&SBBufPtr, PipeId, CFE_SB_PEND_FOREVER));
+
+    UtAssert_NOT_NULL(SBBufPtr);
+
+    CFE_UtAssert_EVENTCOUNT(4);
+
+    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);
+    CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_REMOVED_EID);
+
+    CFE_UtAssert_TEARDOWN(CFE_SB_DeletePipe(PipeId));
+}
+
+/*
+** Test receiving a message response to an unsubscribing to message, then
+** resubscribing to it while it's in the pipe with message verification
+** failure in CFE_SB_ReceiveTxn_Execute().
+*/
+void Test_RecieveBuffer_VerificationFail(void)
+{
+    CFE_SB_Buffer_t *SBBufPtr;
+    CFE_SB_MsgId_t   MsgId  = SB_UT_TLM_MID;
+    CFE_SB_PipeId_t  PipeId = CFE_SB_INVALID_PIPE;
+    SB_UT_Test_Tlm_t TlmPkt;
+    uint32           PipeDepth = 10;
+    CFE_MSG_Type_t   Type      = CFE_MSG_Type_Tlm;
+    CFE_MSG_Size_t   Size      = sizeof(TlmPkt);
+
+    memset(&TlmPkt, 0, sizeof(TlmPkt));
+
+    CFE_UtAssert_SETUP(CFE_SB_CreatePipe(&PipeId, PipeDepth, "RcvTestPipe"));
+    CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetMsgId), &MsgId, sizeof(MsgId), false);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetSize), &Size, sizeof(Size), false);
+    UT_SetDataBuffer(UT_KEY(CFE_MSG_GetType), &Type, sizeof(Type), false);
+    CFE_UtAssert_SETUP(CFE_SB_TransmitMsg(CFE_MSG_PTR(TlmPkt.TelemetryHeader), true));
+
+    CFE_UtAssert_SETUP(CFE_SB_Unsubscribe(MsgId, PipeId));
+    CFE_UtAssert_SETUP(CFE_SB_Subscribe(MsgId, PipeId));
+    UT_SetDefaultReturnValue(UT_KEY(CFE_MSG_VerificationAction), -1);
+    /* CFE_SB_ReceiveBuffer will no longer succeed */
+    CFE_SB_ReceiveBuffer(&SBBufPtr, PipeId, CFE_SB_PEND_FOREVER);
+    UT_ClearDefaultReturnValue(UT_KEY(CFE_MSG_VerificationAction));
+
+    /* Result of CFE_SB_ReceiveBuffer failure */
+    UtAssert_NULL(SBBufPtr);
+
+    /* Additional event was sent since we report a
+     * CFE_SB_RCV_MESSAGE_INTEGRITY_FAIL_EID in CFE_SB_ReceiveTxn_Execute() */
     CFE_UtAssert_EVENTCOUNT(4);
 
     CFE_UtAssert_EVENTSENT(CFE_SB_SUBSCRIPTION_RCVD_EID);

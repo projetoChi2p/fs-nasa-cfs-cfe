@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -84,11 +84,11 @@ void TestCDSName(void)
 {
     CFE_ES_CDSHandle_t CDSHandlePtr;
     size_t             BlockSize    = 10;
-    const char *       Name         = "CDS_Test";
-    const char *       CDSName      = "CFE_TEST_APP.CDS_Test";
-    const char *       INVALID_NAME = "INVALID_NAME";
+    const char        *Name         = "CDS_Test";
+    const char        *CDSName      = "CFE_TEST.CDS_Test";
+    const char        *INVALID_NAME = "INVALID_NAME";
 
-    CFE_ES_CDSHandle_t IdByName;
+    CFE_ES_CDSHandle_t IdByName = CFE_ES_CDS_BAD_HANDLE;
     char               CDSNameBuf[CFE_MISSION_ES_CDS_MAX_FULL_NAME_LEN];
 
     memset(CDSNameBuf, 0, sizeof(CDSNameBuf));
@@ -98,7 +98,7 @@ void TestCDSName(void)
     UtAssert_INT32_EQ(CFE_ES_RegisterCDS(&CDSHandlePtr, BlockSize, Name), CFE_ES_CDS_ALREADY_EXISTS);
 
     UtAssert_INT32_EQ(CFE_ES_GetCDSBlockName(CDSNameBuf, CDSHandlePtr, sizeof(CDSNameBuf)), CFE_SUCCESS);
-    UtAssert_StrCmp(CDSNameBuf, CDSName, "CFE_ES_GetCDSBlockName() = %s", CDSNameBuf);
+    UtAssert_STRINGBUF_EQ(CDSNameBuf, UTASSERT_STRINGBUF_NULL_TERM, CDSName, UTASSERT_STRINGBUF_NULL_TERM);
     UtAssert_INT32_EQ(CFE_ES_GetCDSBlockIDByName(&IdByName, CDSNameBuf), CFE_SUCCESS);
     CFE_Assert_RESOURCEID_EQ(CDSHandlePtr, IdByName);
 
@@ -116,7 +116,7 @@ void TestCopyRestoreCDS(void)
 {
     CFE_ES_CDSHandle_t CDSHandlePtr;
     size_t             BlockSize = 10;
-    const char *       Name      = "CDS_Copy_Test";
+    const char        *Name      = "CDS_Copy_Test";
     CFE_Status_t       status;
     char               Data[BlockSize];
     char               DataBuff[BlockSize];
@@ -128,12 +128,13 @@ void TestCopyRestoreCDS(void)
     snprintf(Data, BlockSize, "Test Data");
 
     status = CFE_ES_RegisterCDS(&CDSHandlePtr, BlockSize, Name);
-    UtAssert_True(status == CFE_SUCCESS || status == CFE_ES_CDS_ALREADY_EXISTS, "Register CDS status = %d",
+    UtAssert_True(status == CFE_SUCCESS || status == CFE_ES_CDS_ALREADY_EXISTS,
+                  "Register CDS status = %d",
                   (int)status);
 
     UtAssert_INT32_EQ(CFE_ES_CopyToCDS(CDSHandlePtr, Data), CFE_SUCCESS);
     UtAssert_INT32_EQ(CFE_ES_RestoreFromCDS(DataBuff, CDSHandlePtr), CFE_SUCCESS);
-    UtAssert_StrCmp(Data, DataBuff, "RestoreFromCDS = %s", DataBuff);
+    UtAssert_STRINGBUF_EQ(Data, UTASSERT_STRINGBUF_NULL_TERM, DataBuff, UTASSERT_STRINGBUF_NULL_TERM);
 
     UtAssert_INT32_EQ(CFE_ES_CopyToCDS(CFE_ES_CDS_BAD_HANDLE, Data), CFE_ES_ERR_RESOURCEID_NOT_VALID);
     UtAssert_INT32_EQ(CFE_ES_CopyToCDS(CDSHandlePtr, NULL), CFE_ES_BAD_ARGUMENT);

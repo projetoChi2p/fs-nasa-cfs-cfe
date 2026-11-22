@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -81,18 +81,18 @@ void TestInputFile(void)
     UtAssert_INT32_EQ(
         CFE_FS_ParseInputFileNameEx(OutNameBuf, InNameBuf, sizeof(OutNameBuf), sizeof(InNameBuf), Name, Path, Ext),
         CFE_SUCCESS);
-    UtAssert_StrCmp(ExpectedBuf, OutNameBuf, "Parse Input EX: %s", OutNameBuf);
+    UtAssert_STRINGBUF_EQ(ExpectedBuf, UTASSERT_STRINGBUF_NULL_TERM, OutNameBuf, UTASSERT_STRINGBUF_NULL_TERM);
     UtAssert_INT32_EQ(
         CFE_FS_ParseInputFileNameEx(OutNameBuf, NULL, sizeof(OutNameBuf), sizeof(InNameBuf), Name, Path, Ext),
         CFE_SUCCESS);
-    UtAssert_StrCmp(ExpectedName, OutNameBuf, "Parse Input EX: %s", OutNameBuf);
+    UtAssert_STRINGBUF_EQ(ExpectedName, UTASSERT_STRINGBUF_NULL_TERM, OutNameBuf, UTASSERT_STRINGBUF_NULL_TERM);
     UtAssert_INT32_EQ(CFE_FS_ParseInputFileNameEx(OutNameBuf, InNameBuf, sizeof(OutNameBuf), 0, Name, Path, Ext),
                       CFE_SUCCESS);
-    UtAssert_StrCmp(ExpectedName, OutNameBuf, "Parse Input EX: %s", OutNameBuf);
+    UtAssert_STRINGBUF_EQ(ExpectedName, UTASSERT_STRINGBUF_NULL_TERM, OutNameBuf, UTASSERT_STRINGBUF_NULL_TERM);
     UtAssert_INT32_EQ(
         CFE_FS_ParseInputFileNameEx(OutNameBuf, InNameBuf, sizeof(OutNameBuf), sizeof(InNameBuf), NULL, Path, Ext),
         CFE_SUCCESS);
-    UtAssert_StrCmp(ExpectedBuf, OutNameBuf, "Parse Input EX: %s", OutNameBuf);
+    UtAssert_STRINGBUF_EQ(ExpectedBuf, UTASSERT_STRINGBUF_NULL_TERM, OutNameBuf, UTASSERT_STRINGBUF_NULL_TERM);
 
     UtAssert_INT32_EQ(
         CFE_FS_ParseInputFileNameEx(NULL, InNameBuf, sizeof(OutNameBuf), sizeof(InNameBuf), Name, Path, Ext),
@@ -122,7 +122,7 @@ void TestFileName(void)
 
     snprintf(Path, sizeof(Path), "/func/FileName.test");
     UtAssert_INT32_EQ(CFE_FS_ExtractFilenameFromPath(Path, Name), CFE_SUCCESS);
-    UtAssert_StrCmp(Name, ExpectedName, "Extract Filename: %s", Name);
+    UtAssert_STRINGBUF_EQ(Name, UTASSERT_STRINGBUF_NULL_TERM, ExpectedName, UTASSERT_STRINGBUF_NULL_TERM);
 
     UtAssert_INT32_EQ(CFE_FS_ExtractFilenameFromPath(NULL, Name), CFE_FS_BAD_ARGUMENT);
     UtAssert_INT32_EQ(CFE_FS_ExtractFilenameFromPath(Path, NULL), CFE_FS_BAD_ARGUMENT);
@@ -146,8 +146,12 @@ bool FS_DataGetter(void *Meta, uint32 RecordNum, void **Buffer, size_t *BufSize)
 }
 
 /* FT helper stub compatible with background file write OnEvent */
-void FS_OnEvent(void *Meta, CFE_FS_FileWriteEvent_t Event, int32 Status, uint32 RecordNum, size_t BlockSize,
-                size_t Position)
+void FS_OnEvent(void                   *Meta,
+                CFE_FS_FileWriteEvent_t Event,
+                int32                   Status,
+                uint32                  RecordNum,
+                size_t                  BlockSize,
+                size_t                  Position)
 {
     OS_TaskDelay(100);
 }

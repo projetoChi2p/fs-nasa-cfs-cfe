@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -36,6 +36,8 @@
 */
 
 #include "cfe_es_module_all.h"
+#include "cfe_es_startupscript.h"
+#include "target_config.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -132,7 +134,8 @@ void CFE_ES_Main(uint32 StartType, uint32 StartSubtype, uint32 ModeId, const cha
     OsStatus = OS_MutSemCreate(&CFE_ES_Global.PerfDataMutex, "ES_PERF_MUTEX", 0);
     if (OsStatus != OS_SUCCESS)
     {
-        CFE_ES_SysLogWrite_Unsync("%s: Error: ES Performance Data Mutex could not be created. RC=%ld\n", __func__,
+        CFE_ES_SysLogWrite_Unsync("%s: Error: ES Performance Data Mutex could not be created. RC=%ld\n",
+                                  __func__,
                                   (long)OsStatus);
 
         /*
@@ -283,7 +286,8 @@ void CFE_ES_SetupResetVariables(uint32 StartType, uint32 StartSubtype, uint32 Bo
         ** Cannot use the ES system log without the Reset Area
         */
         OS_printf("ES Startup: Error: ES Reset area not big enough. Needed: %d, Given: %d.\n",
-                  (int)sizeof(CFE_ES_ResetData_t), (int)resetAreaSize);
+                  (int)sizeof(CFE_ES_ResetData_t),
+                  (int)resetAreaSize);
         /*
         ** Delay to allow the message to be read
         */
@@ -332,19 +336,25 @@ void CFE_ES_SetupResetVariables(uint32 StartType, uint32 StartSubtype, uint32 Bo
         if (StartSubtype == CFE_PSP_RST_SUBTYPE_POWER_CYCLE)
         {
             CFE_ES_SysLogWrite_Unsync("%s: POWER ON RESET due to Power Cycle (Power Cycle).\n", __func__);
-            CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE, CFE_PSP_RST_TYPE_POWERON, StartSubtype,
+            CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE,
+                                CFE_PSP_RST_TYPE_POWERON,
+                                StartSubtype,
                                 "POWER ON RESET due to Power Cycle (Power Cycle)");
         }
         else if (StartSubtype == CFE_PSP_RST_SUBTYPE_HW_SPECIAL_COMMAND)
         {
             CFE_ES_SysLogWrite_Unsync("%s: POWER ON RESET due to HW Special Cmd (Hw Spec Cmd).\n", __func__);
-            CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE, CFE_PSP_RST_TYPE_POWERON, StartSubtype,
+            CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE,
+                                CFE_PSP_RST_TYPE_POWERON,
+                                StartSubtype,
                                 "POWER ON RESET due to HW Special Cmd (Hw Spec Cmd)");
         }
         else
         {
             CFE_ES_SysLogWrite_Unsync("%s: POWER ON RESET due to other cause (See Subtype).\n", __func__);
-            CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE, CFE_PSP_RST_TYPE_POWERON, StartSubtype,
+            CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE,
+                                CFE_PSP_RST_TYPE_POWERON,
+                                StartSubtype,
                                 "POWER ON RESET due to other cause (See Subtype)");
         }
 
@@ -370,8 +380,8 @@ void CFE_ES_SetupResetVariables(uint32 StartType, uint32 StartSubtype, uint32 Bo
             ** When coming up from a Processor reset that was not caused by ES, check to see
             ** if the maximum number has been exceeded
             */
-            if (CFE_ES_Global.ResetDataPtr->ResetVars.ProcessorResetCount >
-                CFE_ES_Global.ResetDataPtr->ResetVars.MaxProcessorResetCount)
+            if (CFE_ES_Global.ResetDataPtr->ResetVars.ProcessorResetCount
+                > CFE_ES_Global.ResetDataPtr->ResetVars.MaxProcessorResetCount)
             {
                 if (StartSubtype == CFE_PSP_RST_SUBTYPE_HW_SPECIAL_COMMAND)
                 {
@@ -382,7 +392,9 @@ void CFE_ES_SetupResetVariables(uint32 StartType, uint32 StartSubtype, uint32 Bo
                     ** Log the reset in the ER Log. The log will be wiped out, but it's good to have
                     ** the entry just in case something fails.
                     */
-                    CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE, CFE_PSP_RST_TYPE_POWERON, StartSubtype,
+                    CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE,
+                                        CFE_PSP_RST_TYPE_POWERON,
+                                        StartSubtype,
                                         "POWER ON RESET due to max proc resets (HW Spec Cmd).");
                 }
                 else
@@ -394,7 +406,9 @@ void CFE_ES_SetupResetVariables(uint32 StartType, uint32 StartSubtype, uint32 Bo
                     ** Log the reset in the ER Log. The log will be wiped out, but it's good to have
                     ** the entry just in case something fails.
                     */
-                    CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE, CFE_PSP_RST_TYPE_POWERON, StartSubtype,
+                    CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE,
+                                        CFE_PSP_RST_TYPE_POWERON,
+                                        StartSubtype,
                                         "POWER ON RESET due to max proc resets (Watchdog).");
                 }
                 /*
@@ -418,7 +432,9 @@ void CFE_ES_SetupResetVariables(uint32 StartType, uint32 StartSubtype, uint32 Bo
                     /*
                     ** Log the watchdog reset
                     */
-                    CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE, CFE_PSP_RST_TYPE_PROCESSOR, StartSubtype,
+                    CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE,
+                                        CFE_PSP_RST_TYPE_PROCESSOR,
+                                        StartSubtype,
                                         "PROCESSOR RESET due to Hardware Special Command (Hw Spec Cmd).");
                 }
                 else
@@ -429,7 +445,9 @@ void CFE_ES_SetupResetVariables(uint32 StartType, uint32 StartSubtype, uint32 Bo
                     /*
                     ** Log the watchdog reset
                     */
-                    CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE, CFE_PSP_RST_TYPE_PROCESSOR, StartSubtype,
+                    CFE_ES_WriteToERLog(CFE_ES_LogEntryType_CORE,
+                                        CFE_PSP_RST_TYPE_PROCESSOR,
+                                        StartSubtype,
                                         "PROCESSOR RESET due to Watchdog (Watchdog).");
                 }
             }
@@ -460,53 +478,28 @@ void CFE_ES_SetupResetVariables(uint32 StartType, uint32 StartSubtype, uint32 Bo
 
 /*----------------------------------------------------------------
  *
- * Application-scope internal function
- * See description in header file for argument/return detail
+ * Local helper function
+ * Creates or initializes the volatile file system based on the reset type
  *
  *-----------------------------------------------------------------*/
-void CFE_ES_InitializeFileSystems(uint32 StartType)
+static void
+CFE_ES_InitializeFileSystems_SetupVolume(uint32 StartType, cpuaddr RamDiskMemoryAddress, const char *LogFunction)
 {
-    int32        OsStatus;
-    int32        PspStatus;
-    cpuaddr      RamDiskMemoryAddress = 0;
-    uint32       RamDiskMemorySize;
-    int32        PercentFree;
-    OS_statvfs_t StatBuf;
-
-    memset(&StatBuf, 0, sizeof(StatBuf));
+    int32 OsStatus;
 
     /*
-    ** Get the memory area for the RAM disk
-    */
-    PspStatus = CFE_PSP_GetVolatileDiskMem(&(RamDiskMemoryAddress), &(RamDiskMemorySize));
-
-    if (PspStatus != CFE_PSP_SUCCESS)
-    {
-        CFE_ES_WriteToSysLog("%s: Cannot Get Memory for Volatile Disk. EC = 0x%08X\n", __func__,
-                             (unsigned int)PspStatus);
-
-        /*
-        ** Delay to allow the message to be read
-        */
-        OS_TaskDelay(CFE_ES_PANIC_DELAY);
-
-        /*
-        ** cFE Cannot continue to start up.
-        */
-        CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
-    }
-
-    /*
-    ** Next, either format, or just initialize the RAM disk depending on
-    ** the reset type
+    ** Either format or just initialize the RAM disk depending on the reset type
     */
     if (StartType == CFE_PSP_RST_TYPE_POWERON)
     {
-        OsStatus = OS_mkfs((void *)RamDiskMemoryAddress, "/ramdev0", "RAM", CFE_PLATFORM_ES_RAM_DISK_SECTOR_SIZE,
+        OsStatus = OS_mkfs((void *)RamDiskMemoryAddress,
+                           "/ramdev0",
+                           "RAM",
+                           CFE_PLATFORM_ES_RAM_DISK_SECTOR_SIZE,
                            CFE_PLATFORM_ES_RAM_DISK_NUM_SECTORS);
         if (OsStatus != OS_SUCCESS)
         {
-            CFE_ES_WriteToSysLog("%s: Error Creating Volatile(RAM) Volume. EC = %ld\n", __func__, (long)OsStatus);
+            CFE_ES_WriteToSysLog("%s: Error Creating Volatile(RAM) Volume. EC = %ld\n", LogFunction, (long)OsStatus);
 
             /*
             ** Delay to allow the message to be read
@@ -521,18 +514,28 @@ void CFE_ES_InitializeFileSystems(uint32 StartType)
     }
     else
     {
-        OsStatus = OS_initfs((void *)RamDiskMemoryAddress, "/ramdev0", "RAM", CFE_PLATFORM_ES_RAM_DISK_SECTOR_SIZE,
+        OsStatus = OS_initfs((void *)RamDiskMemoryAddress,
+                             "/ramdev0",
+                             "RAM",
+                             CFE_PLATFORM_ES_RAM_DISK_SECTOR_SIZE,
                              CFE_PLATFORM_ES_RAM_DISK_NUM_SECTORS);
         if (OsStatus != OS_SUCCESS)
         {
-            CFE_ES_WriteToSysLog("%s: Error Initializing Volatile(RAM) Volume. EC = %ld\n", __func__, (long)OsStatus);
-            CFE_ES_WriteToSysLog("%s: Formatting Volatile(RAM) Volume.\n", __func__);
+            CFE_ES_WriteToSysLog("%s: Error Initializing Volatile(RAM) Volume. EC = %ld\n",
+                                 LogFunction,
+                                 (long)OsStatus);
+            CFE_ES_WriteToSysLog("%s: Formatting Volatile(RAM) Volume.\n", LogFunction);
 
-            OsStatus = OS_mkfs((void *)RamDiskMemoryAddress, "/ramdev0", "RAM", CFE_PLATFORM_ES_RAM_DISK_SECTOR_SIZE,
+            OsStatus = OS_mkfs((void *)RamDiskMemoryAddress,
+                               "/ramdev0",
+                               "RAM",
+                               CFE_PLATFORM_ES_RAM_DISK_SECTOR_SIZE,
                                CFE_PLATFORM_ES_RAM_DISK_NUM_SECTORS);
             if (OsStatus != OS_SUCCESS)
             {
-                CFE_ES_WriteToSysLog("%s: Error Creating Volatile(RAM) Volume. EC = %ld\n", __func__, (long)OsStatus);
+                CFE_ES_WriteToSysLog("%s: Error Creating Volatile(RAM) Volume. EC = %ld\n",
+                                     LogFunction,
+                                     (long)OsStatus);
 
                 /*
                 ** Delay to allow the message to be read
@@ -546,6 +549,183 @@ void CFE_ES_InitializeFileSystems(uint32 StartType)
             }
         }
     }
+}
+
+/*----------------------------------------------------------------
+ *
+ * Local helper function
+ * Re-formats and re-mounts a volatile file system that is too full
+ *
+ *-----------------------------------------------------------------*/
+static void CFE_ES_InitializeFileSystems_ReformatVolume(cpuaddr RamDiskMemoryAddress, const char *LogFunction)
+{
+    int32 OsStatus;
+
+    /*
+    ** First, unmount the disk
+    */
+    OsStatus = OS_unmount(CFE_PLATFORM_ES_RAM_DISK_MOUNT_STRING);
+    if (OsStatus != OS_SUCCESS)
+    {
+        CFE_ES_WriteToSysLog("%s: Error Un-Mounting Volatile(RAM) Volume. EC = %ld\n", LogFunction, (long)OsStatus);
+        /*
+        ** Delay to allow the message to be read
+        */
+        OS_TaskDelay(CFE_ES_PANIC_DELAY);
+
+        /*
+        ** cFE Cannot continue to start up.
+        */
+        CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
+        return;
+    }
+
+    /*
+    ** Remove the file system from the OSAL
+    */
+    OsStatus = OS_rmfs("/ramdev0");
+    if (OsStatus != OS_SUCCESS)
+    {
+        CFE_ES_WriteToSysLog("%s: Error Removing Volatile(RAM) Volume. EC = %ld\n", LogFunction, (long)OsStatus);
+        /*
+        ** Delay to allow the message to be read
+        */
+        OS_TaskDelay(CFE_ES_PANIC_DELAY);
+
+        /*
+        ** cFE Cannot continue to start up.
+        */
+        CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
+        return;
+    }
+
+    /*
+    ** Next, make a new file system on the disk
+    */
+    OsStatus = OS_mkfs((void *)RamDiskMemoryAddress,
+                       "/ramdev0",
+                       "RAM",
+                       CFE_PLATFORM_ES_RAM_DISK_SECTOR_SIZE,
+                       CFE_PLATFORM_ES_RAM_DISK_NUM_SECTORS);
+    if (OsStatus != OS_SUCCESS)
+    {
+        CFE_ES_WriteToSysLog("%s: Error Re-Formatting Volatile(RAM) Volume. EC = %ld\n", LogFunction, (long)OsStatus);
+        /*
+        ** Delay to allow the message to be read
+        */
+        OS_TaskDelay(CFE_ES_PANIC_DELAY);
+
+        /*
+        ** cFE Cannot continue to start up.
+        */
+        CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
+        return;
+    }
+
+    /*
+    ** Last, remount the disk
+    */
+    OsStatus = OS_mount("/ramdev0", CFE_PLATFORM_ES_RAM_DISK_MOUNT_STRING);
+    if (OsStatus != OS_SUCCESS)
+    {
+        CFE_ES_WriteToSysLog("%s: Error Re-Mounting Volatile(RAM) Volume. EC = %ld\n", LogFunction, (long)OsStatus);
+        /*
+        ** Delay to allow the message to be read
+        */
+        OS_TaskDelay(CFE_ES_PANIC_DELAY);
+
+        /*
+        ** cFE Cannot continue to start up.
+        */
+        CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
+    }
+}
+
+/*----------------------------------------------------------------
+ *
+ * Local helper function
+ * Checks the free space on the volatile file system and re-formats if necessary
+ *
+ *-----------------------------------------------------------------*/
+static void CFE_ES_InitializeFileSystems_CheckFreeSpace(cpuaddr RamDiskMemoryAddress, const char *LogFunction)
+{
+    int32        OsStatus;
+    int32        PercentFree;
+    OS_statvfs_t StatBuf;
+
+    memset(&StatBuf, 0, sizeof(StatBuf));
+
+    /*
+    ** See how many blocks are free in the RAM disk
+    */
+    OsStatus = OS_FileSysStatVolume(CFE_PLATFORM_ES_RAM_DISK_MOUNT_STRING, &StatBuf);
+    if (OsStatus == OS_SUCCESS && StatBuf.total_blocks > 0)
+    {
+        /*
+        ** Determine if the disk is too full
+        */
+        PercentFree = (StatBuf.blocks_free * 100) / StatBuf.total_blocks;
+        CFE_ES_WriteToSysLog("%s: Volatile Disk has %d Percent free space.\n", LogFunction, (int)PercentFree);
+
+        if (PercentFree < CFE_PLATFORM_ES_RAM_DISK_PERCENT_RESERVED)
+        {
+            CFE_ES_WriteToSysLog("%s: Insufficient Free Space on Volatile Disk, Reformatting.\n", LogFunction);
+            CFE_ES_InitializeFileSystems_ReformatVolume(RamDiskMemoryAddress, LogFunction);
+        }
+    }
+    else
+    {
+        /* Log error message -- note that BlocksFree returns the error code in this case */
+        CFE_ES_WriteToSysLog("%s: Error Determining Blocks Free on Volume. EC = %ld\n", LogFunction, (long)OsStatus);
+
+        /*
+        ** Delay to allow the message to be read
+        */
+        OS_TaskDelay(CFE_ES_PANIC_DELAY);
+
+        /*
+        ** cFE Cannot continue to start up.
+        */
+        CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
+    }
+}
+
+/*----------------------------------------------------------------
+ *
+ * Application-scope internal function
+ * See description in header file for argument/return detail
+ *
+ *-----------------------------------------------------------------*/
+void CFE_ES_InitializeFileSystems(uint32 StartType)
+{
+    int32   OsStatus;
+    int32   PspStatus;
+    cpuaddr RamDiskMemoryAddress = 0;
+    uint32  RamDiskMemorySize;
+
+    /*
+    ** Get the memory area for the RAM disk
+    */
+    PspStatus = CFE_PSP_GetVolatileDiskMem(&(RamDiskMemoryAddress), &(RamDiskMemorySize));
+
+    if (PspStatus != CFE_PSP_SUCCESS)
+    {
+        CFE_ES_WriteToSysLog("%s: Cannot Get Memory for Volatile Disk. EC = 0x%08X\n",
+                             __func__,
+                             (unsigned int)PspStatus);
+
+        /*
+        ** Delay to allow the message to be read
+        */
+        OS_TaskDelay(CFE_ES_PANIC_DELAY);
+
+        /*
+        ** cFE Cannot continue to start up.
+        */
+        CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
+    }
+
+    CFE_ES_InitializeFileSystems_SetupVolume(StartType, RamDiskMemoryAddress, __func__);
 
     /*
     ** Now, mount the RAM disk
@@ -574,127 +754,7 @@ void CFE_ES_InitializeFileSystems(uint32 StartType)
     */
     if ((StartType == CFE_PSP_RST_TYPE_PROCESSOR) && (CFE_PLATFORM_ES_RAM_DISK_PERCENT_RESERVED > 0))
     {
-        /*
-        ** See how many blocks are free in the RAM disk
-        */
-        OsStatus = OS_FileSysStatVolume(CFE_PLATFORM_ES_RAM_DISK_MOUNT_STRING, &StatBuf);
-        if (OsStatus == OS_SUCCESS && StatBuf.total_blocks > 0)
-        {
-            /*
-            ** Determine if the disk is too full
-            */
-            PercentFree = (StatBuf.blocks_free * 100) / StatBuf.total_blocks;
-            CFE_ES_WriteToSysLog("%s: Volatile Disk has %d Percent free space.\n", __func__, (int)PercentFree);
-
-            if (PercentFree < CFE_PLATFORM_ES_RAM_DISK_PERCENT_RESERVED)
-            {
-                CFE_ES_WriteToSysLog("%s: Insufficient Free Space on Volatile Disk, Reformatting.\n", __func__);
-
-                /*
-                ** First, unmount the disk
-                */
-                OsStatus = OS_unmount(CFE_PLATFORM_ES_RAM_DISK_MOUNT_STRING);
-                if (OsStatus == OS_SUCCESS)
-                {
-                    /*
-                    ** Remove the file system from the OSAL
-                    */
-                    OsStatus = OS_rmfs("/ramdev0");
-                    if (OsStatus == OS_SUCCESS)
-                    {
-                        /*
-                        ** Next, make a new file system on the disk
-                        */
-                        OsStatus = OS_mkfs((void *)RamDiskMemoryAddress, "/ramdev0", "RAM",
-                                           CFE_PLATFORM_ES_RAM_DISK_SECTOR_SIZE, CFE_PLATFORM_ES_RAM_DISK_NUM_SECTORS);
-                        if (OsStatus == OS_SUCCESS)
-                        {
-                            /*
-                            ** Last, remount the disk
-                            */
-                            OsStatus = OS_mount("/ramdev0", CFE_PLATFORM_ES_RAM_DISK_MOUNT_STRING);
-                            if (OsStatus != OS_SUCCESS)
-                            {
-                                CFE_ES_WriteToSysLog("%s: Error Re-Mounting Volatile(RAM) Volume. EC = %ld\n", __func__,
-                                                     (long)OsStatus);
-                                /*
-                                ** Delay to allow the message to be read
-                                */
-                                OS_TaskDelay(CFE_ES_PANIC_DELAY);
-
-                                /*
-                                ** cFE Cannot continue to start up.
-                                */
-                                CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
-
-                            } /* end if mount */
-                        }
-                        else
-                        {
-                            CFE_ES_WriteToSysLog("%s: Error Re-Formatting Volatile(RAM) Volume. EC = %ld\n", __func__,
-                                                 (long)OsStatus);
-                            /*
-                            ** Delay to allow the message to be read
-                            */
-                            OS_TaskDelay(CFE_ES_PANIC_DELAY);
-
-                            /*
-                            ** cFE Cannot continue to start up.
-                            */
-                            CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
-
-                        } /* end if mkfs */
-                    }
-                    else /* could not Remove File system */
-                    {
-                        CFE_ES_WriteToSysLog("%s: Error Removing Volatile(RAM) Volume. EC = %ld\n", __func__,
-                                             (long)OsStatus);
-                        /*
-                        ** Delay to allow the message to be read
-                        */
-                        OS_TaskDelay(CFE_ES_PANIC_DELAY);
-
-                        /*
-                        ** cFE Cannot continue to start up.
-                        */
-                        CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
-
-                    } /* end if OS_rmfs */
-                }
-                else /* could not un-mount disk */
-                {
-                    CFE_ES_WriteToSysLog("%s: Error Un-Mounting Volatile(RAM) Volume. EC = %ld\n", __func__,
-                                         (long)OsStatus);
-                    /*
-                    ** Delay to allow the message to be read
-                    */
-                    OS_TaskDelay(CFE_ES_PANIC_DELAY);
-
-                    /*
-                    ** cFE Cannot continue to start up.
-                    */
-                    CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
-                }
-
-            } /* end if enough free space */
-        }
-        else /* could not determine free blocks */
-        {
-            /* Log error message -- note that BlocksFree returns the error code in this case */
-            CFE_ES_WriteToSysLog("%s: Error Determining Blocks Free on Volume. EC = %ld\n", __func__, (long)OsStatus);
-
-            /*
-            ** Delay to allow the message to be read
-            */
-            OS_TaskDelay(CFE_ES_PANIC_DELAY);
-
-            /*
-            ** cFE Cannot continue to start up.
-            */
-            CFE_PSP_Panic(CFE_PSP_PANIC_VOLATILE_DISK);
-
-        } /* end if BlocksFree */
-
+        CFE_ES_InitializeFileSystems_CheckFreeSpace(RamDiskMemoryAddress, __func__);
     } /* end if processor reset */
 }
 
@@ -706,165 +766,110 @@ void CFE_ES_InitializeFileSystems(uint32 StartType)
  *-----------------------------------------------------------------*/
 void CFE_ES_CreateObjects(void)
 {
-    int32               ReturnCode;
-    uint16              i;
-    CFE_ES_AppRecord_t *AppRecPtr;
-    CFE_ResourceId_t    PendingAppId;
+    int32                       ReturnCode;
+    size_t                      i;
+    CFE_ES_AppRecord_t         *AppRecPtr;
+    CFE_ResourceId_t            PendingAppId;
+    const Target_ObjectTable_t *Entry;
 
     CFE_ES_WriteToSysLog("%s: Starting Object Creation calls.\n", __func__);
 
-    for (i = 0; i < CFE_PLATFORM_ES_OBJECT_TABLE_SIZE; i++)
+    /* Phase 1: EarlyInit */
+    for (i = 0;; i++)
     {
-        switch (CFE_ES_ObjectTable[i].ObjectType)
+        Entry = GLOBAL_CONFIGDATA.CoreObjectTable[i];
+        if (Entry == NULL)
         {
-            case CFE_ES_DRIVER_TASK:
-            case CFE_ES_CORE_TASK:
+            break;
+        }
+        if (Entry->EarlyInit != NULL)
+        {
+            CFE_ES_WriteToSysLog("%s: Calling EarlyInit for %s\n", __func__, Entry->Name);
+            ReturnCode = Entry->EarlyInit();
+            if (ReturnCode != CFE_SUCCESS)
+            {
+                CFE_ES_WriteToSysLog("%s: Error returned from EarlyInit for %s: EC = 0x%08X\n",
+                                     __func__,
+                                     Entry->Name,
+                                     (unsigned int)ReturnCode);
+                OS_TaskDelay(CFE_ES_PANIC_DELAY);
+                CFE_PSP_Panic(CFE_PSP_PANIC_CORE_APP);
+            }
+        }
+    }
 
-                /*
-                ** Allocate an ES AppTable entry
-                */
-                CFE_ES_LockSharedData(__func__, __LINE__);
+    /* Phase 2: TaskMain */
+    for (i = 0;; i++)
+    {
+        Entry = GLOBAL_CONFIGDATA.CoreObjectTable[i];
+        if (Entry == NULL)
+        {
+            break;
+        }
+        if (Entry->TaskMain == NULL)
+        {
+            continue;
+        }
 
-                PendingAppId = CFE_ResourceId_FindNext(CFE_ES_Global.LastAppId, CFE_PLATFORM_ES_MAX_APPLICATIONS,
-                                                       CFE_ES_CheckAppIdSlotUsed);
-                AppRecPtr    = CFE_ES_LocateAppRecordByID(CFE_ES_APPID_C(PendingAppId));
-                if (AppRecPtr != NULL)
-                {
-                    /*
-                    ** Fill out the parameters in the AppStartParams sub-structure
-                    */
-                    AppRecPtr->Type = CFE_ES_AppType_CORE;
+        CFE_ES_LockSharedData(__func__, __LINE__);
+        PendingAppId = CFE_ResourceId_FindNext(CFE_ES_Global.LastAppId,
+                                               CFE_PLATFORM_ES_MAX_APPLICATIONS,
+                                               CFE_ES_CheckAppIdSlotUsed);
+        AppRecPtr    = CFE_ES_LocateAppRecordByID(CFE_ES_APPID_C(PendingAppId));
+        if (AppRecPtr != NULL)
+        {
+            AppRecPtr->Type = CFE_ES_AppType_CORE;
+            strncpy(AppRecPtr->AppName, Entry->Name, sizeof(AppRecPtr->AppName) - 1);
+            AppRecPtr->AppName[sizeof(AppRecPtr->AppName) - 1] = '\0';
+            AppRecPtr->StartParams.MainTaskInfo.StackSize      = Entry->StackSize;
+            AppRecPtr->StartParams.MainTaskInfo.Priority       = Entry->Priority;
+            AppRecPtr->StartParams.ExceptionAction             = CFE_ES_ExceptionAction_PROC_RESTART;
+            AppRecPtr->ControlReq.AppControlRequest            = CFE_ES_RunStatus_APP_RUN;
+            AppRecPtr->ControlReq.AppTimerMsec                 = 0;
+            CFE_ES_AppRecordSetUsed(AppRecPtr, CFE_RESOURCEID_RESERVED);
+            CFE_ES_Global.LastAppId = PendingAppId;
+        }
+        CFE_ES_UnlockSharedData(__func__, __LINE__);
 
-                    strncpy(AppRecPtr->AppName, CFE_ES_ObjectTable[i].ObjectName, sizeof(AppRecPtr->AppName) - 1);
-                    AppRecPtr->AppName[sizeof(AppRecPtr->AppName) - 1] = '\0';
+        if (AppRecPtr != NULL)
+        {
+            ReturnCode = CFE_ES_StartAppTask(&AppRecPtr->MainTaskId,
+                                             AppRecPtr->AppName,
+                                             Entry->TaskMain,
+                                             &AppRecPtr->StartParams.MainTaskInfo,
+                                             CFE_ES_APPID_C(PendingAppId));
+            CFE_ES_LockSharedData(__func__, __LINE__);
+            if (ReturnCode == CFE_SUCCESS)
+            {
+                CFE_ES_AppRecordSetUsed(AppRecPtr, PendingAppId);
+                CFE_ES_Global.RegisteredCoreApps++;
+            }
+            else
+            {
+                memset(AppRecPtr, 0, sizeof(*AppRecPtr));
+            }
+            CFE_ES_UnlockSharedData(__func__, __LINE__);
+        }
+        else
+        {
+            CFE_ES_WriteToSysLog("%s: Error, No free application slots available for CORE App!\n", __func__);
+            ReturnCode = CFE_ES_ERR_APP_CREATE;
+        }
 
-                    /* FileName and EntryPoint is not valid for core apps */
-                    AppRecPtr->StartParams.MainTaskInfo.StackSize = CFE_ES_ObjectTable[i].ObjectSize;
-                    AppRecPtr->StartParams.MainTaskInfo.Priority  = CFE_ES_ObjectTable[i].ObjectPriority;
-                    AppRecPtr->StartParams.ExceptionAction        = CFE_ES_ExceptionAction_PROC_RESTART;
+        if (ReturnCode == CFE_SUCCESS)
+        {
+            ReturnCode = CFE_ES_MainTaskSyncDelay(CFE_ES_AppState_RUNNING, CFE_PLATFORM_CORE_MAX_STARTUP_MSEC);
+        }
 
-                    /*
-                    ** Fill out the Task State info
-                    */
-                    AppRecPtr->ControlReq.AppControlRequest = CFE_ES_RunStatus_APP_RUN;
-                    AppRecPtr->ControlReq.AppTimerMsec      = 0;
-
-                    CFE_ES_AppRecordSetUsed(AppRecPtr, CFE_RESOURCEID_RESERVED);
-                    CFE_ES_Global.LastAppId = PendingAppId;
-                }
-
-                CFE_ES_UnlockSharedData(__func__, __LINE__);
-
-                /*
-                ** If a slot was found, create the application
-                */
-                if (AppRecPtr != NULL)
-                {
-                    /*
-                    ** Start the core app main task
-                    ** (core apps are already in memory - no loading needed)
-                    */
-                    ReturnCode = CFE_ES_StartAppTask(
-                        &AppRecPtr->MainTaskId, AppRecPtr->AppName, CFE_ES_ObjectTable[i].FuncPtrUnion.MainTaskPtr,
-                        &AppRecPtr->StartParams.MainTaskInfo, CFE_ES_APPID_C(PendingAppId));
-
-                    /*
-                     * Finalize data in the app table entry, which must be done under lock.
-                     * This transitions the entry from being RESERVED to the real type,
-                     * either MAIN_TASK (success) or returning to INVALID (failure).
-                     */
-                    CFE_ES_LockSharedData(__func__, __LINE__);
-
-                    if (ReturnCode == CFE_SUCCESS)
-                    {
-                        CFE_ES_AppRecordSetUsed(AppRecPtr, PendingAppId);
-
-                        /*
-                        ** Increment the Core App counter.
-                        */
-                        CFE_ES_Global.RegisteredCoreApps++;
-                    }
-                    else
-                    {
-                        /* failure mode - just clear the whole app table entry.
-                         * This will set the AppType back to CFE_ES_ResourceType_INVALID (0),
-                         * as well as clearing any other data that had been written */
-                        memset(AppRecPtr, 0, sizeof(*AppRecPtr));
-                    }
-
-                    CFE_ES_UnlockSharedData(__func__, __LINE__);
-                }
-                else
-                {
-                    /* appSlot not found -- This should never happen!*/
-                    CFE_ES_WriteToSysLog("%s: Error, No free application slots available for CORE App!\n", __func__);
-                    ReturnCode = CFE_ES_ERR_APP_CREATE;
-                }
-
-                if (ReturnCode == CFE_SUCCESS)
-                {
-                    /*
-                     * CFE_ES_MainTaskSyncDelay() will delay this thread until the
-                     * newly-started thread calls CFE_ES_WaitForSystemState()
-                     */
-                    ReturnCode =
-                        CFE_ES_MainTaskSyncDelay(CFE_ES_AppState_RUNNING, CFE_PLATFORM_CORE_MAX_STARTUP_MSEC * 1000);
-                }
-
-                if (ReturnCode != CFE_SUCCESS)
-                {
-                    CFE_ES_WriteToSysLog("%s: OS_TaskCreate error creating core App: %s: EC = 0x%08X\n", __func__,
-                                         CFE_ES_ObjectTable[i].ObjectName, (unsigned int)ReturnCode);
-
-                    /*
-                    ** Delay to allow the message to be read
-                    */
-                    OS_TaskDelay(CFE_ES_PANIC_DELAY);
-
-                    /*
-                    ** cFE Cannot continue to start up.
-                    */
-                    CFE_PSP_Panic(CFE_PSP_PANIC_CORE_APP);
-                }
-                break;
-
-            case CFE_ES_FUNCTION_CALL: /*----------------------------------------------------------*/
-
-                if (CFE_ES_ObjectTable[i].FuncPtrUnion.FunctionPtr != NULL)
-                {
-                    CFE_ES_WriteToSysLog("%s: Calling %s\n", __func__, CFE_ES_ObjectTable[i].ObjectName);
-                    /*
-                    ** Call the function
-                    */
-                    ReturnCode = (*CFE_ES_ObjectTable[i].FuncPtrUnion.FunctionPtr)();
-                    if (ReturnCode != CFE_SUCCESS)
-                    {
-                        CFE_ES_WriteToSysLog("%s: Error returned when calling function: %s: EC = 0x%08X\n", __func__,
-                                             CFE_ES_ObjectTable[i].ObjectName, (unsigned int)ReturnCode);
-
-                        /*
-                        ** Delay to allow the message to be read
-                        */
-                        OS_TaskDelay(CFE_ES_PANIC_DELAY);
-
-                        /*
-                        ** cFE Cannot continue to start up.
-                        */
-                        CFE_PSP_Panic(CFE_PSP_PANIC_CORE_APP);
-                    }
-                }
-                else
-                {
-                    CFE_ES_WriteToSysLog("%s: bad function pointer ( table entry = %d).\n", __func__, i);
-                }
-                break;
-
-            case CFE_ES_NULL_ENTRY: /*-------------------------------------------------------*/
-                break;
-            default:
-                break;
-        } /* end switch */
-
+        if (ReturnCode != CFE_SUCCESS)
+        {
+            CFE_ES_WriteToSysLog("%s: OS_TaskCreate error creating core App: %s: EC = 0x%08X\n",
+                                 __func__,
+                                 Entry->Name,
+                                 (unsigned int)ReturnCode);
+            OS_TaskDelay(CFE_ES_PANIC_DELAY);
+            CFE_PSP_Panic(CFE_PSP_PANIC_CORE_APP);
+        }
     } /* end for */
 
     CFE_ES_WriteToSysLog("%s: Finished ES CreateObject table entries.\n", __func__);

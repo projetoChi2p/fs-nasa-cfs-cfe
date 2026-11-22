@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -30,7 +30,7 @@
  * Generated stub function for CFE_EVS_CleanUpApp()
  * ----------------------------------------------------
  */
-int32 CFE_EVS_CleanUpApp(CFE_ES_AppId_t AppId)
+int32 CFE_EVS_CleanUpApp(uint32 AppId)
 {
     UT_GenStub_SetupReturnBuffer(CFE_EVS_CleanUpApp, int32);
 

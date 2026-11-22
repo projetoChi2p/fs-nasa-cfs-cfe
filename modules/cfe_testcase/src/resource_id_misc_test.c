@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -173,9 +173,10 @@ void TestFindNext(void)
      * The FindNext API requires a callback function to determine if a resource id is already in use. This test provides
      * two local callback functions TestReturnFalse and TestReturnTrue to test the basic functionality of this API.
      */
-    UtAssert_INT32_EQ(CFE_ResourceId_ToInteger(CFE_ResourceId_FindNext(
-                          AppIdBuf.ResourceID, CFE_PLATFORM_ES_MAX_APPLICATIONS, TestReturnFalse)),
-                      CFE_RESOURCEID_UNWRAP(AppIdBuf.ResourceID) + 1);
+    UtAssert_INT32_EQ(
+        CFE_ResourceId_ToInteger(
+            CFE_ResourceId_FindNext(AppIdBuf.ResourceID, CFE_PLATFORM_ES_MAX_APPLICATIONS, TestReturnFalse)),
+        CFE_RESOURCEID_UNWRAP(AppIdBuf.ResourceID) + 1);
     /* Pretend every application id is used */
     AppIdBuf.ResourceID =
         CFE_ResourceId_FindNext(AppIdBuf.ResourceID, CFE_PLATFORM_ES_MAX_APPLICATIONS, TestReturnTrue);

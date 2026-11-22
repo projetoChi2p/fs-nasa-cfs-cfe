@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -56,7 +56,7 @@ void TestConvertSubSeconds2MicroSeconds(void)
     UtPrintf("Testing: CFE_TIME_Sub2MicroSecs");
 
     /* predefined amount of sub-seconds */
-    uint32 SUB = 31000;
+    uint32 SUB        = 31000;
     /* correct micro-seconds equal to the predefined sub-seconds */
     uint32 ExpectedMS = 7;
     uint32 Sub2Micro;
@@ -72,7 +72,7 @@ void TestConvertMicroSeconds2SubSeconds(void)
     UtPrintf("Testing: CFE_TIME_Micro2SubSecs");
 
     /* predefined micro-seconds */
-    uint32 MS = 64512;
+    uint32 MS          = 64512;
     /* predefined sub-seconds equal to predefined ms above */
     uint32 ExpectedSUB = 277076931;
     uint32 Micro2Sub;

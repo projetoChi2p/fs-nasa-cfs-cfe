@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -47,7 +47,7 @@ void CFE_ES_SetupPerfVariables(uint32 ResetType)
     {
         uint16 Word;
         uint8  Endian;
-    } EndianCheck = {.Word = 0x0100};
+    } EndianCheck = { .Word = 0x0100 };
 
     uint32             i;
     CFE_ES_PerfData_t *Perf;
@@ -80,9 +80,9 @@ void CFE_ES_SetupPerfVariables(uint32 ResetType)
         Perf->MetaData.DataEnd               = 0;
         Perf->MetaData.DataCount             = 0;
         Perf->MetaData.InvalidMarkerReported = false;
-        Perf->MetaData.FilterTriggerMaskSize = CFE_ES_PERF_32BIT_WORDS_IN_MASK;
+        Perf->MetaData.FilterTriggerMaskSize = CFE_ES_PERF_8BIT_WORDS_IN_MASK;
 
-        for (i = 0; i < CFE_ES_PERF_32BIT_WORDS_IN_MASK; i++)
+        for (i = 0; i < CFE_ES_PERF_8BIT_WORDS_IN_MASK; i++)
         {
             Perf->MetaData.FilterMask[i]  = CFE_PLATFORM_ES_PERF_FILTMASK_INIT;
             Perf->MetaData.TriggerMask[i] = CFE_PLATFORM_ES_PERF_TRIGMASK_INIT;
@@ -101,7 +101,7 @@ uint32 CFE_ES_GetPerfLogDumpRemaining(void)
     CFE_ES_PerfDumpGlobal_t *PerfDumpState = &CFE_ES_Global.BackgroundPerfDumpState;
     CFE_ES_PerfDumpState_t   CurrentState  = PerfDumpState->CurrentState;
     uint32                   Result;
-    CFE_ES_PerfData_t *      Perf;
+    CFE_ES_PerfData_t       *Perf;
 
     /*
     ** Set the pointer to the data area
@@ -142,8 +142,8 @@ uint32 CFE_ES_GetPerfLogDumpRemaining(void)
 int32 CFE_ES_StartPerfDataCmd(const CFE_ES_StartPerfDataCmd_t *data)
 {
     const CFE_ES_StartPerfCmd_Payload_t *CmdPtr        = &data->Payload;
-    CFE_ES_PerfDumpGlobal_t *            PerfDumpState = &CFE_ES_Global.BackgroundPerfDumpState;
-    CFE_ES_PerfData_t *                  Perf;
+    CFE_ES_PerfDumpGlobal_t             *PerfDumpState = &CFE_ES_Global.BackgroundPerfDumpState;
+    CFE_ES_PerfData_t                   *Perf;
 
     /*
     ** Set the pointer to the data area
@@ -151,8 +151,8 @@ int32 CFE_ES_StartPerfDataCmd(const CFE_ES_StartPerfDataCmd_t *data)
     Perf = &CFE_ES_Global.ResetDataPtr->Perf;
 
     /* Ensure there is no file write in progress before proceeding */
-    if (PerfDumpState->CurrentState == CFE_ES_PerfDumpState_IDLE &&
-        PerfDumpState->PendingState == CFE_ES_PerfDumpState_IDLE)
+    if (PerfDumpState->CurrentState == CFE_ES_PerfDumpState_IDLE
+        && PerfDumpState->PendingState == CFE_ES_PerfDumpState_IDLE)
     {
         /* Make sure Trigger Mode is valid */
         if (CmdPtr->TriggerMode <= CFE_ES_PerfTrigger_END)
@@ -171,22 +171,27 @@ int32 CFE_ES_StartPerfDataCmd(const CFE_ES_StartPerfDataCmd_t *data)
             Perf->MetaData.State                 = CFE_ES_PERF_WAITING_FOR_TRIGGER; /* this must be done last */
             OS_MutSemGive(CFE_ES_Global.PerfDataMutex);
 
-            CFE_EVS_SendEvent(CFE_ES_PERF_STARTCMD_EID, CFE_EVS_EventType_DEBUG,
+            CFE_EVS_SendEvent(CFE_ES_PERF_STARTCMD_EID,
+                              CFE_EVS_EventType_DEBUG,
                               "Start collecting performance data cmd received, trigger mode = %d",
                               (int)CmdPtr->TriggerMode);
         }
         else
         {
             CFE_ES_Global.TaskData.CommandErrorCounter++;
-            CFE_EVS_SendEvent(CFE_ES_PERF_STARTCMD_TRIG_ERR_EID, CFE_EVS_EventType_ERROR,
+            CFE_EVS_SendEvent(CFE_ES_PERF_STARTCMD_TRIG_ERR_EID,
+                              CFE_EVS_EventType_ERROR,
                               "Cannot start collecting performance data, trigger mode (%d) out of range (%d to %d)",
-                              (int)CmdPtr->TriggerMode, (int)CFE_ES_PerfTrigger_START, (int)CFE_ES_PerfTrigger_END);
+                              (int)CmdPtr->TriggerMode,
+                              (int)CFE_ES_PerfTrigger_START,
+                              (int)CFE_ES_PerfTrigger_END);
         }
     }
     else
     {
         CFE_ES_Global.TaskData.CommandErrorCounter++;
-        CFE_EVS_SendEvent(CFE_ES_PERF_STARTCMD_ERR_EID, CFE_EVS_EventType_ERROR,
+        CFE_EVS_SendEvent(CFE_ES_PERF_STARTCMD_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
                           "Cannot start collecting performance data,perf data write in progress");
     }
 
@@ -202,8 +207,8 @@ int32 CFE_ES_StartPerfDataCmd(const CFE_ES_StartPerfDataCmd_t *data)
 int32 CFE_ES_StopPerfDataCmd(const CFE_ES_StopPerfDataCmd_t *data)
 {
     const CFE_ES_StopPerfCmd_Payload_t *CmdPtr        = &data->Payload;
-    CFE_ES_PerfDumpGlobal_t *           PerfDumpState = &CFE_ES_Global.BackgroundPerfDumpState;
-    CFE_ES_PerfData_t *                 Perf;
+    CFE_ES_PerfDumpGlobal_t            *PerfDumpState = &CFE_ES_Global.BackgroundPerfDumpState;
+    CFE_ES_PerfData_t                  *Perf;
     int32                               Status;
 
     /*
@@ -214,14 +219,16 @@ int32 CFE_ES_StopPerfDataCmd(const CFE_ES_StopPerfDataCmd_t *data)
     /* Ensure there is no file write in progress before proceeding */
     /* note - also need to check the PendingState here, in case this command
      * was sent twice in succession and the background task has not awakened yet */
-    if (PerfDumpState->CurrentState == CFE_ES_PerfDumpState_IDLE &&
-        PerfDumpState->PendingState == CFE_ES_PerfDumpState_IDLE)
+    if (PerfDumpState->CurrentState == CFE_ES_PerfDumpState_IDLE
+        && PerfDumpState->PendingState == CFE_ES_PerfDumpState_IDLE)
     {
         Perf->MetaData.State = CFE_ES_PERF_IDLE;
 
         /* Copy out the string, using default if unspecified */
-        Status = CFE_FS_ParseInputFileNameEx(PerfDumpState->DataFileName, CmdPtr->DataFileName,
-                                             sizeof(PerfDumpState->DataFileName), sizeof(CmdPtr->DataFileName),
+        Status = CFE_FS_ParseInputFileNameEx(PerfDumpState->DataFileName,
+                                             CmdPtr->DataFileName,
+                                             sizeof(PerfDumpState->DataFileName),
+                                             sizeof(CmdPtr->DataFileName),
                                              CFE_PLATFORM_ES_DEFAULT_PERF_DUMP_FILENAME,
                                              CFE_FS_GetDefaultMountPoint(CFE_FS_FileCategory_BINARY_DATA_DUMP),
                                              CFE_FS_GetDefaultExtension(CFE_FS_FileCategory_BINARY_DATA_DUMP));
@@ -233,15 +240,19 @@ int32 CFE_ES_StopPerfDataCmd(const CFE_ES_StopPerfDataCmd_t *data)
 
             CFE_ES_Global.TaskData.CommandCounter++;
 
-            CFE_EVS_SendEvent(CFE_ES_PERF_STOPCMD_EID, CFE_EVS_EventType_DEBUG,
+            CFE_EVS_SendEvent(CFE_ES_PERF_STOPCMD_EID,
+                              CFE_EVS_EventType_DEBUG,
                               "Perf Stop Cmd Rcvd, will write %d entries.%dmS dly every %d entries",
-                              (int)Perf->MetaData.DataCount, (int)CFE_PLATFORM_ES_PERF_CHILD_MS_DELAY,
+                              (int)Perf->MetaData.DataCount,
+                              (int)CFE_PLATFORM_ES_PERF_CHILD_MS_DELAY,
                               (int)CFE_PLATFORM_ES_PERF_ENTRIES_BTWN_DLYS);
         }
         else
         {
             CFE_ES_Global.TaskData.CommandErrorCounter++;
-            CFE_EVS_SendEvent(CFE_ES_PERF_LOG_ERR_EID, CFE_EVS_EventType_ERROR, "Error parsing filename, RC = %d",
+            CFE_EVS_SendEvent(CFE_ES_PERF_LOG_ERR_EID,
+                              CFE_EVS_EventType_ERROR,
+                              "Error parsing filename, RC = %d",
                               (int)Status);
         }
 
@@ -249,11 +260,219 @@ int32 CFE_ES_StopPerfDataCmd(const CFE_ES_StopPerfDataCmd_t *data)
     else
     {
         CFE_ES_Global.TaskData.CommandErrorCounter++;
-        CFE_EVS_SendEvent(CFE_ES_PERF_STOPCMD_ERR2_EID, CFE_EVS_EventType_ERROR,
+        CFE_EVS_SendEvent(CFE_ES_PERF_STOPCMD_ERR2_EID,
+                          CFE_EVS_EventType_ERROR,
                           "Stop performance data cmd ignored,perf data write in progress");
     }
 
     return CFE_SUCCESS;
+}
+
+/*----------------------------------------------------------------
+ *
+ * Local helper function
+ * Handles transition to the pending performance log dump state
+ *
+ *-----------------------------------------------------------------*/
+static void CFE_ES_PerfLogDump_EnterPendingState(CFE_ES_PerfDumpGlobal_t *State, const CFE_ES_PerfData_t *Perf)
+{
+    int32 OsStatus;
+
+    if (State->PendingState != State->CurrentState)
+    {
+        /*
+         * Handle state change/entry logic.
+         * Zero the block counter register (may be changed later).
+         */
+        State->StateCounter = 0;
+
+        switch (State->PendingState)
+        {
+            case CFE_ES_PerfDumpState_OPEN_FILE:
+                /* Create the file to dump to */
+                OsStatus = OS_OpenCreate(&State->FileDesc,
+                                         State->DataFileName,
+                                         OS_FILE_FLAG_CREATE | OS_FILE_FLAG_TRUNCATE,
+                                         OS_WRITE_ONLY);
+                if (OsStatus != OS_SUCCESS)
+                {
+                    State->FileDesc = OS_OBJECT_ID_UNDEFINED;
+                    CFE_EVS_SendEvent(CFE_ES_PERF_LOG_ERR_EID,
+                                      CFE_EVS_EventType_ERROR,
+                                      "Error creating file %s, RC = %ld",
+                                      State->DataFileName,
+                                      (long)OsStatus);
+                }
+                State->FileSize = 0;
+                break;
+
+            case CFE_ES_PerfDumpState_DELAY:
+                /*
+                 * Add a state entry delay before locking the "Perf" structure to
+                 * ensure that any foreground task that may have been writing to this
+                 * structure has completed its access.
+                 *
+                 * Note that the state should already have been set to IDLE, so
+                 * no new writes will start, this is just to yield the CPU such that
+                 * any already-started writes may finish.
+                 *
+                 * This can be done by simply zeroing out the current credit,
+                 * which will cause this loop to exit for now and resume after
+                 * some time delay (does not really matter how much time).
+                 */
+                State->WorkCredit = 0;
+                break;
+
+            case CFE_ES_PerfDumpState_LOCK_DATA:
+                OS_MutSemTake(CFE_ES_Global.PerfDataMutex);
+                break;
+
+            case CFE_ES_PerfDumpState_WRITE_FS_HDR:
+            case CFE_ES_PerfDumpState_WRITE_PERF_METADATA:
+                State->StateCounter = 1;
+                break;
+
+            case CFE_ES_PerfDumpState_WRITE_PERF_ENTRIES:
+                State->DataPos      = Perf->MetaData.DataStart;
+                State->StateCounter = Perf->MetaData.DataCount;
+                break;
+
+            case CFE_ES_PerfDumpState_UNLOCK_DATA:
+                OS_MutSemGive(CFE_ES_Global.PerfDataMutex);
+                break;
+
+            case CFE_ES_PerfDumpState_CLOSE_FILE:
+                /* close the fd */
+                if (OS_ObjectIdDefined(State->FileDesc))
+                {
+                    OS_close(State->FileDesc);
+                    State->FileDesc = OS_OBJECT_ID_UNDEFINED;
+                }
+                break;
+
+            default:
+                break;
+        }
+
+        State->CurrentState = State->PendingState;
+    }
+}
+
+/*----------------------------------------------------------------
+ *
+ * Local helper function
+ * Completes the current performance log dump state
+ * This must be called when the current state's StateCounter is zero
+ *
+ *-----------------------------------------------------------------*/
+static void CFE_ES_PerfLogDump_CompleteState(CFE_ES_PerfDumpGlobal_t *State, const CFE_ES_PerfData_t *Perf)
+{
+    /*
+     * State is finished, do any final error checking and logging
+     *
+     * Default transition is to the next state by numeric value.
+     * This prevents endless looping in the same state.
+     *
+     * The switch statement can override this transition, however,
+     * based on any relevant error checks.
+     */
+    State->PendingState = 1 + State->CurrentState;
+    if (State->PendingState >= CFE_ES_PerfDumpState_MAX)
+    {
+        State->PendingState = CFE_ES_PerfDumpState_IDLE;
+    }
+
+    switch (State->CurrentState)
+    {
+        case CFE_ES_PerfDumpState_OPEN_FILE:
+            if (!OS_ObjectIdDefined(State->FileDesc))
+            {
+                State->PendingState = CFE_ES_PerfDumpState_IDLE;
+            }
+            break;
+
+        case CFE_ES_PerfDumpState_WRITE_PERF_ENTRIES:
+            CFE_EVS_SendEvent(CFE_ES_PERF_DATAWRITTEN_EID,
+                              CFE_EVS_EventType_DEBUG,
+                              "%s written:Size=%lu,EntryCount=%lu",
+                              State->DataFileName,
+                              (unsigned long)State->FileSize,
+                              (unsigned long)Perf->MetaData.DataCount);
+            break;
+
+        default:
+            break;
+    }
+}
+
+/*----------------------------------------------------------------
+ *
+ * Local helper function
+ * Writes one work item for the current performance log dump state
+ * This must be called when the current state's StateCounter is nonzero
+ *
+ *-----------------------------------------------------------------*/
+static void CFE_ES_PerfLogDump_WriteWorkItem(CFE_ES_PerfDumpGlobal_t *State, const CFE_ES_PerfData_t *Perf)
+{
+    int32           OsStatus;
+    int32           Status;
+    CFE_FS_Header_t FileHdr;
+    size_t          BlockSize;
+
+    Status    = 0;
+    BlockSize = 0;
+
+    switch (State->CurrentState)
+    {
+        case CFE_ES_PerfDumpState_WRITE_FS_HDR:
+            /* Zero cFE header, then fill in fields */
+            CFE_FS_InitHeader(&FileHdr, CFE_ES_PERF_LOG_DESC, CFE_FS_SubType_ES_PERFDATA);
+            /* predicted total length of final output */
+            FileHdr.Length =
+                sizeof(CFE_ES_PerfMetaData_t) + (Perf->MetaData.DataCount * sizeof(CFE_ES_PerfDataEntry_t));
+            /* write the cFE header to the file */
+            Status    = CFE_FS_WriteHeader(State->FileDesc, &FileHdr);
+            BlockSize = sizeof(CFE_FS_Header_t);
+            break;
+
+        case CFE_ES_PerfDumpState_WRITE_PERF_METADATA:
+            /* write the performance metadata to the file */
+            BlockSize = sizeof(CFE_ES_PerfMetaData_t);
+            OsStatus  = OS_write(State->FileDesc, &Perf->MetaData, BlockSize);
+            Status    = (long)OsStatus; /* status type conversion (size) */
+            break;
+
+        case CFE_ES_PerfDumpState_WRITE_PERF_ENTRIES:
+            BlockSize = sizeof(CFE_ES_PerfDataEntry_t);
+            OsStatus  = OS_write(State->FileDesc, &Perf->DataBuffer[State->DataPos], BlockSize);
+            Status    = (long)OsStatus; /* status type conversion (size) */
+
+            ++State->DataPos;
+            if (State->DataPos >= CFE_PLATFORM_ES_PERF_DATA_BUFFER_SIZE)
+            {
+                State->DataPos = 0;
+            }
+            break;
+
+        default:
+            break;
+    }
+
+    if (BlockSize != 0)
+    {
+        if (Status != BlockSize)
+        {
+            CFE_ES_FileWriteByteCntErr(State->DataFileName, BlockSize, Status);
+
+            State->PendingState = CFE_ES_PerfDumpState_CLEANUP;
+        }
+        else
+        {
+            State->FileSize += BlockSize;
+        }
+    }
+
+    --State->StateCounter;
 }
 
 /*----------------------------------------------------------------
@@ -265,11 +484,7 @@ int32 CFE_ES_StopPerfDataCmd(const CFE_ES_StopPerfDataCmd_t *data)
 bool CFE_ES_RunPerfLogDump(uint32 ElapsedTime, void *Arg)
 {
     CFE_ES_PerfDumpGlobal_t *State = (CFE_ES_PerfDumpGlobal_t *)Arg;
-    int32                    OsStatus;
-    int32                    Status;
-    CFE_FS_Header_t          FileHdr;
-    size_t                   BlockSize;
-    CFE_ES_PerfData_t *      Perf;
+    const CFE_ES_PerfData_t *Perf;
 
     /*
     ** Set the pointer to the data area
@@ -298,79 +513,7 @@ bool CFE_ES_RunPerfLogDump(uint32 ElapsedTime, void *Arg)
     {
         --State->WorkCredit;
 
-        if (State->PendingState != State->CurrentState)
-        {
-            /*
-             * Handle state change/entry logic.
-             * Zero the block counter register (may be changed later).
-             */
-            State->StateCounter = 0;
-
-            switch (State->PendingState)
-            {
-                case CFE_ES_PerfDumpState_OPEN_FILE:
-                    /* Create the file to dump to */
-                    OsStatus = OS_OpenCreate(&State->FileDesc, State->DataFileName,
-                                             OS_FILE_FLAG_CREATE | OS_FILE_FLAG_TRUNCATE, OS_WRITE_ONLY);
-                    if (OsStatus != OS_SUCCESS)
-                    {
-                        State->FileDesc = OS_OBJECT_ID_UNDEFINED;
-                        CFE_EVS_SendEvent(CFE_ES_PERF_LOG_ERR_EID, CFE_EVS_EventType_ERROR,
-                                          "Error creating file %s, RC = %ld", State->DataFileName, (long)OsStatus);
-                    }
-                    State->FileSize = 0;
-                    break;
-
-                case CFE_ES_PerfDumpState_DELAY:
-                    /*
-                     * Add a state entry delay before locking the "Perf" structure to
-                     * ensure that any foreground task that may have been writing to this
-                     * structure has completed its access.
-                     *
-                     * Note that the state should already have been set to IDLE, so
-                     * no new writes will start, this is just to yield the CPU such that
-                     * any already-started writes may finish.
-                     *
-                     * This can be done by simply zeroing out the current credit,
-                     * which will cause this loop to exit for now and resume after
-                     * some time delay (does not really matter how much time).
-                     */
-                    State->WorkCredit = 0;
-                    break;
-
-                case CFE_ES_PerfDumpState_LOCK_DATA:
-                    OS_MutSemTake(CFE_ES_Global.PerfDataMutex);
-                    break;
-
-                case CFE_ES_PerfDumpState_WRITE_FS_HDR:
-                case CFE_ES_PerfDumpState_WRITE_PERF_METADATA:
-                    State->StateCounter = 1;
-                    break;
-
-                case CFE_ES_PerfDumpState_WRITE_PERF_ENTRIES:
-                    State->DataPos      = Perf->MetaData.DataStart;
-                    State->StateCounter = Perf->MetaData.DataCount;
-                    break;
-
-                case CFE_ES_PerfDumpState_UNLOCK_DATA:
-                    OS_MutSemGive(CFE_ES_Global.PerfDataMutex);
-                    break;
-
-                case CFE_ES_PerfDumpState_CLOSE_FILE:
-                    /* close the fd */
-                    if (OS_ObjectIdDefined(State->FileDesc))
-                    {
-                        OS_close(State->FileDesc);
-                        State->FileDesc = OS_OBJECT_ID_UNDEFINED;
-                    }
-                    break;
-
-                default:
-                    break;
-            }
-
-            State->CurrentState = State->PendingState;
-        }
+        CFE_ES_PerfLogDump_EnterPendingState(State, Perf);
 
         if (State->CurrentState == CFE_ES_PerfDumpState_IDLE)
         {
@@ -379,97 +522,11 @@ bool CFE_ES_RunPerfLogDump(uint32 ElapsedTime, void *Arg)
 
         if (State->StateCounter == 0)
         {
-            /*
-             * State is finished, do any final error checking and logging
-             *
-             * Default transition is to the next state by numeric value.
-             * This prevent endless looping in the same state.
-             *
-             * The switch statement can override this transition, however,
-             * based on any relevant error checks.
-             */
-            State->PendingState = 1 + State->CurrentState;
-            if (State->PendingState >= CFE_ES_PerfDumpState_MAX)
-            {
-                State->PendingState = CFE_ES_PerfDumpState_IDLE;
-            }
-            switch (State->CurrentState)
-            {
-                case CFE_ES_PerfDumpState_OPEN_FILE:
-                    if (!OS_ObjectIdDefined(State->FileDesc))
-                    {
-                        State->PendingState = CFE_ES_PerfDumpState_IDLE;
-                    }
-                    break;
-
-                case CFE_ES_PerfDumpState_WRITE_PERF_ENTRIES:
-                    CFE_EVS_SendEvent(CFE_ES_PERF_DATAWRITTEN_EID, CFE_EVS_EventType_DEBUG,
-                                      "%s written:Size=%lu,EntryCount=%lu", State->DataFileName,
-                                      (unsigned long)State->FileSize, (unsigned long)Perf->MetaData.DataCount);
-                    break;
-
-                default:
-                    break;
-            }
+            CFE_ES_PerfLogDump_CompleteState(State, Perf);
         }
         else
         {
-            /*
-             * State is in progress, perform work item(s) as required
-             */
-            Status    = 0;
-            BlockSize = 0;
-            switch (State->CurrentState)
-            {
-                case CFE_ES_PerfDumpState_WRITE_FS_HDR:
-                    /* Zero cFE header, then fill in fields */
-                    CFE_FS_InitHeader(&FileHdr, CFE_ES_PERF_LOG_DESC, CFE_FS_SubType_ES_PERFDATA);
-                    /* predicted total length of final output */
-                    FileHdr.Length =
-                        sizeof(CFE_ES_PerfMetaData_t) + (Perf->MetaData.DataCount * sizeof(CFE_ES_PerfDataEntry_t));
-                    /* write the cFE header to the file */
-                    Status    = CFE_FS_WriteHeader(State->FileDesc, &FileHdr);
-                    BlockSize = sizeof(CFE_FS_Header_t);
-                    break;
-
-                case CFE_ES_PerfDumpState_WRITE_PERF_METADATA:
-                    /* write the performance metadata to the file */
-                    BlockSize = sizeof(CFE_ES_PerfMetaData_t);
-                    OsStatus  = OS_write(State->FileDesc, &Perf->MetaData, BlockSize);
-                    Status    = (long)OsStatus; /* status type conversion (size) */
-                    break;
-
-                case CFE_ES_PerfDumpState_WRITE_PERF_ENTRIES:
-                    BlockSize = sizeof(CFE_ES_PerfDataEntry_t);
-                    OsStatus  = OS_write(State->FileDesc, &Perf->DataBuffer[State->DataPos], BlockSize);
-                    Status    = (long)OsStatus; /* status type conversion (size) */
-
-                    ++State->DataPos;
-                    if (State->DataPos >= CFE_PLATFORM_ES_PERF_DATA_BUFFER_SIZE)
-                    {
-                        State->DataPos = 0;
-                    }
-                    break;
-
-                default:
-                    break;
-            }
-
-            if (BlockSize != 0)
-            {
-                if (Status != BlockSize)
-                {
-                    CFE_ES_FileWriteByteCntErr(State->DataFileName, BlockSize, Status);
-
-                    State->PendingState = CFE_ES_PerfDumpState_CLEANUP;
-                }
-                else
-                {
-                    State->FileSize += BlockSize;
-                }
-            }
-
-            --State->StateCounter;
+            CFE_ES_PerfLogDump_WriteWorkItem(State, Perf);
         }
     }
 
@@ -488,28 +545,32 @@ bool CFE_ES_RunPerfLogDump(uint32 ElapsedTime, void *Arg)
 int32 CFE_ES_SetPerfFilterMaskCmd(const CFE_ES_SetPerfFilterMaskCmd_t *data)
 {
     const CFE_ES_SetPerfFilterMaskCmd_Payload_t *cmd = &data->Payload;
-    CFE_ES_PerfData_t *                          Perf;
+    CFE_ES_PerfData_t                           *Perf;
 
     /*
     ** Set the pointer to the data area
     */
     Perf = &CFE_ES_Global.ResetDataPtr->Perf;
 
-    if (cmd->FilterMaskNum < CFE_ES_PERF_32BIT_WORDS_IN_MASK)
+    if (cmd->FilterMaskNum < CFE_ES_PERF_8BIT_WORDS_IN_MASK)
     {
         Perf->MetaData.FilterMask[cmd->FilterMaskNum] = cmd->FilterMask;
 
-        CFE_EVS_SendEvent(CFE_ES_PERF_FILTMSKCMD_EID, CFE_EVS_EventType_DEBUG,
-                          "Set Performance Filter Mask Cmd rcvd, num %u, val 0x%08X", (unsigned int)cmd->FilterMaskNum,
+        CFE_EVS_SendEvent(CFE_ES_PERF_FILTMSKCMD_EID,
+                          CFE_EVS_EventType_DEBUG,
+                          "Set Performance Filter Mask Cmd rcvd, num %u, val 0x%02X",
+                          (unsigned int)cmd->FilterMaskNum,
                           (unsigned int)cmd->FilterMask);
 
         CFE_ES_Global.TaskData.CommandCounter++;
     }
     else
     {
-        CFE_EVS_SendEvent(CFE_ES_PERF_FILTMSKERR_EID, CFE_EVS_EventType_ERROR,
-                          "Performance Filter Mask Cmd Error,Index(%u)out of range(%u)",
-                          (unsigned int)cmd->FilterMaskNum, (unsigned int)CFE_ES_PERF_32BIT_WORDS_IN_MASK);
+        CFE_EVS_SendEvent(CFE_ES_PERF_FILTMSKERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Performance Filter Mask Cmd Error, Index(%u) out of range, valid range is 0 to %u",
+                          (unsigned int)cmd->FilterMaskNum,
+                          (unsigned int)(CFE_ES_PERF_8BIT_WORDS_IN_MASK - 1));
 
         CFE_ES_Global.TaskData.CommandErrorCounter++;
     }
@@ -526,33 +587,81 @@ int32 CFE_ES_SetPerfFilterMaskCmd(const CFE_ES_SetPerfFilterMaskCmd_t *data)
 int32 CFE_ES_SetPerfTriggerMaskCmd(const CFE_ES_SetPerfTriggerMaskCmd_t *data)
 {
     const CFE_ES_SetPerfTrigMaskCmd_Payload_t *cmd = &data->Payload;
-    CFE_ES_PerfData_t *                        Perf;
+    CFE_ES_PerfData_t                         *Perf;
 
     /*
     ** Set the pointer to the data area
     */
     Perf = &CFE_ES_Global.ResetDataPtr->Perf;
 
-    if (cmd->TriggerMaskNum < CFE_ES_PERF_32BIT_WORDS_IN_MASK)
+    if (cmd->TriggerMaskNum < CFE_ES_PERF_8BIT_WORDS_IN_MASK)
     {
         Perf->MetaData.TriggerMask[cmd->TriggerMaskNum] = cmd->TriggerMask;
 
-        CFE_EVS_SendEvent(CFE_ES_PERF_TRIGMSKCMD_EID, CFE_EVS_EventType_DEBUG,
-                          "Set Performance Trigger Mask Cmd rcvd,num %u, val 0x%08X", (unsigned int)cmd->TriggerMaskNum,
+        CFE_EVS_SendEvent(CFE_ES_PERF_TRIGMSKCMD_EID,
+                          CFE_EVS_EventType_DEBUG,
+                          "Set Performance Trigger Mask Cmd rcvd, num %u, val 0x%02X",
+                          (unsigned int)cmd->TriggerMaskNum,
                           (unsigned int)cmd->TriggerMask);
 
         CFE_ES_Global.TaskData.CommandCounter++;
     }
     else
     {
-        CFE_EVS_SendEvent(CFE_ES_PERF_TRIGMSKERR_EID, CFE_EVS_EventType_ERROR,
-                          "Performance Trigger Mask Cmd Error,Index(%u)out of range(%u)",
-                          (unsigned int)cmd->TriggerMaskNum, (unsigned int)CFE_ES_PERF_32BIT_WORDS_IN_MASK);
+        CFE_EVS_SendEvent(CFE_ES_PERF_TRIGMSKERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Performance Trigger Mask Cmd Error, Index(%u) out of range, valid range is 0 to %u",
+                          (unsigned int)cmd->TriggerMaskNum,
+                          (unsigned int)(CFE_ES_PERF_8BIT_WORDS_IN_MASK - 1));
 
         CFE_ES_Global.TaskData.CommandErrorCounter++;
     }
 
     return CFE_SUCCESS;
+}
+
+/*----------------------------------------------------------------
+ *
+ * Local helper function
+ * Updates the performance log trigger state after an entry is recorded
+ * This must be called with the PerfDataMutex _held_, as it reads and
+ * modifies the shared trigger state in the reset data area
+ *
+ *-----------------------------------------------------------------*/
+static void CFE_ES_PerfUpdateTriggerState(CFE_ES_PerfData_t *Perf, uint32 Marker)
+{
+    /* waiting for trigger */
+    if (Perf->MetaData.State == CFE_ES_PERF_WAITING_FOR_TRIGGER)
+    {
+        if (CFE_ES_TEST_U8_MASK(Perf->MetaData.TriggerMask, Marker))
+        {
+            Perf->MetaData.State = CFE_ES_PERF_TRIGGERED;
+        }
+    }
+
+    /* triggered */
+    if (Perf->MetaData.State == CFE_ES_PERF_TRIGGERED)
+    {
+        Perf->MetaData.TriggerCount++;
+        if (Perf->MetaData.Mode == CFE_ES_PerfTrigger_START)
+        {
+            if (Perf->MetaData.TriggerCount >= CFE_PLATFORM_ES_PERF_DATA_BUFFER_SIZE)
+            {
+                Perf->MetaData.State = CFE_ES_PERF_IDLE;
+            }
+        }
+        else if (Perf->MetaData.Mode == CFE_ES_PerfTrigger_CENTER)
+        {
+            if (Perf->MetaData.TriggerCount >= CFE_PLATFORM_ES_PERF_DATA_BUFFER_SIZE / 2)
+            {
+                Perf->MetaData.State = CFE_ES_PERF_IDLE;
+            }
+        }
+        else if (Perf->MetaData.Mode == CFE_ES_PerfTrigger_END)
+        {
+            Perf->MetaData.State = CFE_ES_PERF_IDLE;
+        }
+    }
 }
 
 /*----------------------------------------------------------------
@@ -565,7 +674,7 @@ void CFE_ES_PerfLogAdd(uint32 Marker, uint32 EntryExit)
 {
     CFE_ES_PerfDataEntry_t EntryData;
     uint32                 DataEnd;
-    CFE_ES_PerfData_t *    Perf;
+    CFE_ES_PerfData_t     *Perf;
 
     /*
     ** Set the pointer to the data area
@@ -586,7 +695,9 @@ void CFE_ES_PerfLogAdd(uint32 Marker, uint32 EntryExit)
         /* if marker has not been reported previously ... */
         if (Perf->MetaData.InvalidMarkerReported == false)
         {
-            CFE_ES_WriteToSysLog("%s: Invalid performance marker %d,max is %d\n", __func__, (unsigned int)Marker,
+            CFE_ES_WriteToSysLog("%s: Invalid performance marker %d,max is %d\n",
+                                 __func__,
+                                 (unsigned int)Marker,
                                  (CFE_MISSION_ES_PERF_MAX_IDS - 1));
             Perf->MetaData.InvalidMarkerReported = true;
         }
@@ -602,7 +713,7 @@ void CFE_ES_PerfLogAdd(uint32 Marker, uint32 EntryExit)
      * locking (and potential task switch) if the data is ultimately not going to
      * be written to the log.
      */
-    if (!CFE_ES_TEST_LONG_MASK(Perf->MetaData.FilterMask, Marker))
+    if (!CFE_ES_TEST_U8_MASK(Perf->MetaData.FilterMask, Marker))
     {
         return;
     }
@@ -651,38 +762,8 @@ void CFE_ES_PerfLogAdd(uint32 Marker, uint32 EntryExit)
             Perf->MetaData.DataStart = Perf->MetaData.DataEnd;
         }
 
-        /* waiting for trigger */
-        if (Perf->MetaData.State == CFE_ES_PERF_WAITING_FOR_TRIGGER)
-        {
-            if (CFE_ES_TEST_LONG_MASK(Perf->MetaData.TriggerMask, Marker))
-            {
-                Perf->MetaData.State = CFE_ES_PERF_TRIGGERED;
-            }
-        }
-
-        /* triggered */
-        if (Perf->MetaData.State == CFE_ES_PERF_TRIGGERED)
-        {
-            Perf->MetaData.TriggerCount++;
-            if (Perf->MetaData.Mode == CFE_ES_PerfTrigger_START)
-            {
-                if (Perf->MetaData.TriggerCount >= CFE_PLATFORM_ES_PERF_DATA_BUFFER_SIZE)
-                {
-                    Perf->MetaData.State = CFE_ES_PERF_IDLE;
-                }
-            }
-            else if (Perf->MetaData.Mode == CFE_ES_PerfTrigger_CENTER)
-            {
-                if (Perf->MetaData.TriggerCount >= CFE_PLATFORM_ES_PERF_DATA_BUFFER_SIZE / 2)
-                {
-                    Perf->MetaData.State = CFE_ES_PERF_IDLE;
-                }
-            }
-            else if (Perf->MetaData.Mode == CFE_ES_PerfTrigger_END)
-            {
-                Perf->MetaData.State = CFE_ES_PERF_IDLE;
-            }
-        }
+        /* update the trigger state */
+        CFE_ES_PerfUpdateTriggerState(Perf, Marker);
     }
 
     OS_MutSemGive(CFE_ES_Global.PerfDataMutex);

@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -51,7 +51,7 @@
  * can be used as a general purpose initializer for instantiations
  * of the CFE_TIME_SysTime_t type.
  */
-#define CFE_TIME_ZERO_VALUE ((CFE_TIME_SysTime_t) {0, 0})
+#define CFE_TIME_ZERO_VALUE ((CFE_TIME_SysTime_t) { 0, 0 })
 
 /*****************************************************************************/
 /*

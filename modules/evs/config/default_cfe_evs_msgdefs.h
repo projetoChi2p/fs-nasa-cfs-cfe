@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -19,12 +19,10 @@
 /**
  * @file
  *   Specification for the CFE Event Services (CFE_EVS) command and telemetry
- *   message constant definitions.
- *
- *  For CFE_EVS this is only the function/command code definitions
+ *   message payload structures and constant definitions.
  */
-#ifndef CFE_EVS_MSGDEFS_H
-#define CFE_EVS_MSGDEFS_H
+#ifndef DEFAULT_CFE_EVS_MSGDEFS_H
+#define DEFAULT_CFE_EVS_MSGDEFS_H
 
 #include "common_types.h"
 #include "cfe_mission_cfg.h"
@@ -33,16 +31,16 @@
 #include "cfe_evs_fcncodes.h"
 
 /* Event Type bit masks */
-#define CFE_EVS_DEBUG_BIT       0x0001
-#define CFE_EVS_INFORMATION_BIT 0x0002
-#define CFE_EVS_ERROR_BIT       0x0004
-#define CFE_EVS_CRITICAL_BIT    0x0008
+#define CFE_EVS_DEBUG_BIT       (1 << (CFE_EVS_EventType_DEBUG - 1))       // 0x0001
+#define CFE_EVS_INFORMATION_BIT (1 << (CFE_EVS_EventType_INFORMATION - 1)) // 0x0002
+#define CFE_EVS_ERROR_BIT       (1 << (CFE_EVS_EventType_ERROR - 1))       // 0x0004
+#define CFE_EVS_CRITICAL_BIT    (1 << (CFE_EVS_EventType_CRITICAL - 1))    // 0x0008
 
 /* Output Port bit masks */
-#define CFE_EVS_PORT1_BIT 0x0001
-#define CFE_EVS_PORT2_BIT 0x0002
-#define CFE_EVS_PORT3_BIT 0x0004
-#define CFE_EVS_PORT4_BIT 0x0008
+#define CFE_EVS_PORT1_BIT (1 << (CFE_EVS_EventOutput_PORT1 - 1)) // 0x0001
+#define CFE_EVS_PORT2_BIT (1 << (CFE_EVS_EventOutput_PORT2 - 1)) // 0x0002
+#define CFE_EVS_PORT3_BIT (1 << (CFE_EVS_EventOutput_PORT3 - 1)) // 0x0004
+#define CFE_EVS_PORT4_BIT (1 << (CFE_EVS_EventOutput_PORT4 - 1)) // 0x0008
 
 /***********************************/
 /*  Command Message Data Payloads  */
@@ -166,14 +164,14 @@ typedef struct CFE_EVS_AppNameEventIDMaskCmd_Payload
 
 typedef struct CFE_EVS_AppTlmData
 {
-    CFE_ES_AppId_t AppID;             /**< \cfetlmmnemonic \EVS_APPID
-                                           \brief Numerical application identifier */
-    uint16 AppMessageSentCounter;     /**< \cfetlmmnemonic \EVS_APPMSGSENTC
-                                           \brief Application message sent counter */
-    uint8 AppEnableStatus;            /**< \cfetlmmnemonic \EVS_APPENASTAT
-                                           \brief Application event service enable status */
-    uint8 AppMessageSquelchedCounter; /**< \cfetlmmnemonic \EVS_SQUELCHEDC
-                                       \brief Number of events squelched */
+    CFE_ES_AppId_t AppID;                      /**< \cfetlmmnemonic \EVS_APPID
+                                                    \brief Numerical application identifier */
+    uint16         AppMessageSentCounter;      /**< \cfetlmmnemonic \EVS_APPMSGSENTC
+                                                    \brief Application message sent counter */
+    uint8          AppEnableStatus;            /**< \cfetlmmnemonic \EVS_APPENASTAT
+                                                    \brief Application event service enable status */
+    uint8          AppMessageSquelchedCounter; /**< \cfetlmmnemonic \EVS_SQUELCHEDC
+                                                \brief Number of events squelched */
 } CFE_EVS_AppTlmData_t;
 
 /**
@@ -206,12 +204,7 @@ typedef struct CFE_EVS_HousekeepingTlm_Payload
 
     uint8 LogEnabled; /**< \cfetlmmnemonic \EVS_LOGENABLED
                            \brief Current event log enable/disable state */
-    uint8 Spare1;     /**< \cfetlmmnemonic \EVS_HK_SPARE1
-                           \brief Padding for 32 bit boundary */
-    uint8 Spare2;     /**< \cfetlmmnemonic \EVS_HK_SPARE2
-                           \brief Padding for 32 bit boundary */
-    uint8 Spare3;     /**< \cfetlmmnemonic \EVS_HK_SPARE3
-                           \brief Padding for 32 bit boundary */
+    uint8 Padding[3]; /** \brief Padding for 32 bit boundary */
 
     CFE_EVS_AppTlmData_t AppData[CFE_MISSION_ES_MAX_APPLICATIONS]; /**< \cfetlmmnemonic \EVS_APP
                                                                 \brief Array of registered application table data */
@@ -221,16 +214,16 @@ typedef struct CFE_EVS_HousekeepingTlm_Payload
 
 typedef struct CFE_EVS_PacketID
 {
-    char AppName[CFE_MISSION_MAX_API_LEN]; /**< \cfetlmmnemonic \EVS_APPNAME
-                                                \brief Application name */
-    uint16 EventID;                        /**< \cfetlmmnemonic \EVS_EVENTID
-                                                \brief Numerical event identifier */
-    CFE_EVS_EventType_Enum_t EventType;    /**< \cfetlmmnemonic \EVS_EVENTTYPE
-                                                \brief Numerical event type identifier */
-    uint32 SpacecraftID;                   /**< \cfetlmmnemonic \EVS_SCID
-                                                \brief Spacecraft identifier */
-    uint32 ProcessorID;                    /**< \cfetlmmnemonic \EVS_PROCESSORID
-                                                \brief Numerical processor identifier */
+    char                     AppName[CFE_MISSION_MAX_API_LEN]; /**< \cfetlmmnemonic \EVS_APPNAME
+                                                                    \brief Application name */
+    uint16                   EventID;                          /**< \cfetlmmnemonic \EVS_EVENTID
+                                                                    \brief Numerical event identifier */
+    CFE_EVS_EventType_Enum_t EventType;                        /**< \cfetlmmnemonic \EVS_EVENTTYPE
+                                                                    \brief Numerical event type identifier */
+    uint32                   SpacecraftID;                     /**< \cfetlmmnemonic \EVS_SCID
+                                                                    \brief Spacecraft identifier */
+    uint32                   ProcessorID;                      /**< \cfetlmmnemonic \EVS_PROCESSORID
+                                                                    \brief Numerical processor identifier */
 } CFE_EVS_PacketID_t;
 
 /**
@@ -241,10 +234,7 @@ typedef struct CFE_EVS_LongEventTlm_Payload
     CFE_EVS_PacketID_t PacketID;                                    /**< \brief Event packet information */
     char               Message[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH]; /**< \cfetlmmnemonic \EVS_EVENT
                                                                  \brief Event message string */
-    uint8 Spare1;                                                   /**< \cfetlmmnemonic \EVS_SPARE1
-                                                                         \brief Structure padding */
-    uint8 Spare2;                                                   /**< \cfetlmmnemonic \EVS_SPARE2
-                                                                     \brief Structure padding */
+    uint8              Padding[2];                                  /** \brief Structure padding */
 } CFE_EVS_LongEventTlm_Payload_t;
 
 /**

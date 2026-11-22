@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -111,8 +111,12 @@ typedef bool (*CFE_FS_FileWriteGetData_t)(void *Meta, uint32 RecordNum, void **B
  * \param[in]    Position   File position/size when event occurred
  *
  */
-typedef void (*CFE_FS_FileWriteOnEvent_t)(void *Meta, CFE_FS_FileWriteEvent_t Event, int32 Status, uint32 RecordNum,
-                                          size_t BlockSize, size_t Position);
+typedef void (*CFE_FS_FileWriteOnEvent_t)(void                   *Meta,
+                                          CFE_FS_FileWriteEvent_t Event,
+                                          int32                   Status,
+                                          uint32                  RecordNum,
+                                          size_t                  BlockSize,
+                                          size_t                  Position);
 
 /**
  * \brief External Metadata/State object associated with background file writes
@@ -128,8 +132,8 @@ typedef struct CFE_FS_FileWriteMetaData
     char FileName[CFE_MISSION_MAX_PATH_LEN]; /**< Name of file to write */
 
     /* Data for FS header */
-    uint32 FileSubType;                          /**< Type of file to write (for FS header) */
-    char   Description[CFE_FS_HDR_DESC_MAX_LEN]; /**< Description of file (for FS header) */
+    CFE_FS_SubType_Enum_t FileSubType;                          /**< Type of file to write (for FS header) */
+    char                  Description[CFE_FS_HDR_DESC_MAX_LEN]; /**< Description of file (for FS header) */
 
     CFE_FS_FileWriteGetData_t GetData; /**< Application callback to get a data record */
     CFE_FS_FileWriteOnEvent_t OnEvent; /**< Application callback for abstract event processing */

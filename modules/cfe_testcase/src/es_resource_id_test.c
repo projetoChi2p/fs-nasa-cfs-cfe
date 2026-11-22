@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -33,7 +33,7 @@ void TestAppIDToIndex(void)
 {
     UtPrintf("Testing: CFE_ES_AppID_ToIndex");
     CFE_ES_AppId_t TestAppId;
-    uint32         TestAppIdx;
+    uint32         TestAppIdx = 0;
     uint32         idx;
     UtAssert_INT32_EQ(CFE_ES_GetAppID(&TestAppId), CFE_SUCCESS);
     UtAssert_INT32_EQ(CFE_ES_AppID_ToIndex(TestAppId, &TestAppIdx), CFE_SUCCESS);
@@ -48,7 +48,7 @@ void TestAppIDToIndex(void)
 void TestLibIDToIndex(void)
 {
     UtPrintf("Testing: CFE_ES_LibID_ToIndex");
-    const char *   LibName = "ASSERT_LIB";
+    const char    *LibName = "ASSERT_LIB";
     CFE_ES_LibId_t LibId;
     uint32         LibIdx = 0;
     uint32         idx    = 0;
@@ -84,9 +84,9 @@ void TestTaskIDToIndex(void)
 void TestCounterIDToIndex(void)
 {
     UtPrintf("Testing: CFE_ES_CounterID_ToIndex");
-    const char *       CounterName = "TEST_COUNTER";
+    const char        *CounterName = "TEST_COUNTER";
     CFE_ES_CounterId_t CounterId;
-    uint32             CounterIdx;
+    uint32             CounterIdx = 0;
     uint32             idx;
     UtAssert_UINT32_EQ(CFE_ES_RegisterGenCounter(&CounterId, CounterName), CFE_SUCCESS);
     UtAssert_INT32_EQ(CFE_ES_CounterID_ToIndex(CounterId, &CounterIdx), CFE_SUCCESS);

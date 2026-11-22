@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -29,7 +29,7 @@
 #include "cfe_mission_cfg.h"  /* Required for CFE_MISSION_ES_PERF_MAX_IDS */
 #include "cfe_platform_cfg.h" /* Required for CFE_PLATFORM_ES_PERF_DATA_BUFFER_SIZE */
 
-#define CFE_ES_PERF_32BIT_WORDS_IN_MASK ((CFE_MISSION_ES_PERF_MAX_IDS) / 32)
+#define CFE_ES_PERF_8BIT_WORDS_IN_MASK ((CFE_MISSION_ES_PERF_MAX_IDS) / 8)
 
 typedef struct
 {
@@ -40,11 +40,11 @@ typedef struct
 
 typedef struct
 {
-    uint8  Version;
-    uint8  Endian;
-    uint8  Spare[2];
-    uint32 TimerTicksPerSecond;
-    uint32 TimerLow32Rollover;
+    uint8           Version;
+    uint8           Endian;
+    uint8           Spare[2];
+    uint32          TimerTicksPerSecond;
+    uint32          TimerLow32Rollover;
     /*
      * The "State" member is marked volatile to help
      * ensure that an optimizing compiler does not rearrange
@@ -60,8 +60,8 @@ typedef struct
     uint32          DataCount;
     uint32          InvalidMarkerReported;
     uint32          FilterTriggerMaskSize;
-    uint32          FilterMask[CFE_ES_PERF_32BIT_WORDS_IN_MASK];
-    uint32          TriggerMask[CFE_ES_PERF_32BIT_WORDS_IN_MASK];
+    uint8           FilterMask[CFE_ES_PERF_8BIT_WORDS_IN_MASK];
+    uint8           TriggerMask[CFE_ES_PERF_8BIT_WORDS_IN_MASK];
 } CFE_ES_PerfMetaData_t;
 
 typedef struct

@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -23,7 +23,8 @@
 #include "cfe_msg_priv.h"
 #include "cfe_msg_defaults.h"
 #include "cfe_time.h"
-#include "string.h"
+#include "cfe_sb.h"
+#include <string.h>
 
 /*----------------------------------------------------------------
  *
@@ -45,7 +46,17 @@ CFE_Status_t CFE_MSG_Init(CFE_MSG_Message_t *MsgPtr, CFE_SB_MsgId_t MsgId, CFE_M
     CFE_MSG_InitDefaultHdr(MsgPtr);
 
     /* Set values input */
-    status = CFE_MSG_SetMsgId(MsgPtr, MsgId);
+    /* Allow "CFE_SB_INVALID_MSG_ID" here - in some cases the real msgid is filled in later */
+    /* however the size should always be a valid value */
+    if (CFE_SB_MsgIdToValue(MsgId) == CFE_SB_MsgIdToValue(CFE_SB_INVALID_MSG_ID))
+    {
+        status = CFE_SUCCESS;
+    }
+    else
+    {
+        status = CFE_MSG_SetMsgId(MsgPtr, MsgId);
+    }
+
     if (status == CFE_SUCCESS)
     {
         status = CFE_MSG_SetSize(MsgPtr, Size);

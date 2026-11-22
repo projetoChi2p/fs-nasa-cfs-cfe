@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -19,14 +19,14 @@
 /**
  * @file
  *
- * Declarations and prototypes for cfe_fs_extern_typedefs module
+ * Public type definitions for the CFE FS module
  */
 
-#ifndef CFE_FS_FILEHDR_H
-#define CFE_FS_FILEHDR_H
+#ifndef DEFAULT_CFE_FS_FILEHDR_H
+#define DEFAULT_CFE_FS_FILEHDR_H
 
 #include "common_types.h"
-#include "cfe_fs_interface_cfg.h" /* to define CFE_FS_HDR_DESC_MAX_LEN */
+#include "cfe_mission_cfg.h" /* to define CFE_FS_HDR_DESC_MAX_LEN */
 
 /**
  * @brief File subtypes used within cFE
@@ -165,7 +165,17 @@ enum CFE_FS_SubType
      * command.
      *
      */
-    CFE_FS_SubType_ES_QUERYALLTASKS = 23
+    CFE_FS_SubType_ES_QUERYALLTASKS = 23,
+
+    /**
+     * @brief Task Affinity Query All Tasks Data File
+     *
+     * Executive Services Query All Tasks Data File which is generated in response to a
+     * \link #CFE_ES_QUERY_ALL_TASKS_CC \ES_WRITETASKINFO2FILE \endlink
+     * command.
+     *
+     */
+    CFE_FS_SubType_TA_QUERYALLTASKS = 24
 };
 
 /**
@@ -180,14 +190,14 @@ typedef uint32 CFE_FS_SubType_Enum_t;
 */
 typedef struct CFE_FS_Header
 {
-    uint32 ContentType;   /**< \brief Identifies the content type (='cFE1'=0x63464531)*/
-    uint32 SubType;       /**< \brief Type of \c ContentType, if necessary */
-                          /**< Standard SubType definitions can be found
-                               \link #CFE_FS_SubType_ES_ERLOG here \endlink */
-    uint32 Length;        /**< \brief Length of this header to support external processing */
-    uint32 SpacecraftID;  /**< \brief Spacecraft that generated the file */
-    uint32 ProcessorID;   /**< \brief Processor that generated the file */
-    uint32 ApplicationID; /**< \brief Application that generated the file */
+    uint32                ContentType;   /**< \brief Identifies the content type (='cFE1'=0x63464531)*/
+    CFE_FS_SubType_Enum_t SubType;       /**< \brief Type of \c ContentType, if necessary */
+                                         /**< Standard SubType definitions can be found
+                                              \link #CFE_FS_SubType_ES_ERLOG here \endlink */
+    uint32                Length;        /**< \brief Length of this header to support external processing */
+    uint32                SpacecraftID;  /**< \brief Spacecraft that generated the file */
+    uint32                ProcessorID;   /**< \brief Processor that generated the file */
+    uint32                ApplicationID; /**< \brief Application that generated the file */
 
     uint32 TimeSeconds;    /**< \brief File creation timestamp (seconds) */
     uint32 TimeSubSeconds; /**< \brief File creation timestamp (sub-seconds) */
@@ -195,4 +205,4 @@ typedef struct CFE_FS_Header
     char Description[CFE_FS_HDR_DESC_MAX_LEN]; /**< \brief File description */
 } CFE_FS_Header_t;
 
-#endif /* CFE_FS_EXTERN_TYPEDEFS_H */
+#endif /* DEFAULT_CFE_FS_FILEHDR_H */

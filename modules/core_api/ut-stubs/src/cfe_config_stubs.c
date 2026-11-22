@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -129,8 +129,12 @@ uint32 CFE_Config_GetValue(CFE_ConfigId_t ConfigId)
  * Generated stub function for CFE_Config_GetVersionString()
  * ----------------------------------------------------
  */
-void CFE_Config_GetVersionString(char *Buf, size_t Size, const char *Component, const char *SrcVersion,
-                                 const char *CodeName, const char *LastOffcRel)
+void CFE_Config_GetVersionString(char       *Buf,
+                                 size_t      Size,
+                                 const char *Component,
+                                 const char *SrcVersion,
+                                 const char *CodeName,
+                                 const char *LastOffcRel)
 {
     UT_GenStub_AddParam(CFE_Config_GetVersionString, char *, Buf);
     UT_GenStub_AddParam(CFE_Config_GetVersionString, size_t, Size);

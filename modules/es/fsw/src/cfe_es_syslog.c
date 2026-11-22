@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -97,27 +97,13 @@ void CFE_ES_SysLogReadStart_Unsync(CFE_ES_SysLogReadBuffer_t *Buffer)
 {
     size_t ReadIdx;
     size_t EndIdx;
-    size_t TotalSize;
 
-    ReadIdx   = CFE_ES_Global.ResetDataPtr->SystemLogWriteIdx;
-    EndIdx    = CFE_ES_Global.ResetDataPtr->SystemLogEndIdx;
-    TotalSize = EndIdx;
+    ReadIdx = CFE_ES_Global.ResetDataPtr->SystemLogWriteIdx;
+    EndIdx  = CFE_ES_Global.ResetDataPtr->SystemLogEndIdx;
 
-    /*
-     * Ensure that we start reading at the start of a message
-     * Likely pointing to an old fragment right now -- find the end of it
-     */
-    while (TotalSize > 0 && ReadIdx < EndIdx)
-    {
-        ++ReadIdx;
-        --TotalSize;
-        if (CFE_ES_Global.ResetDataPtr->SystemLog[ReadIdx - 1] == '\n')
-        {
-            break;
-        }
-    }
-
-    Buffer->SizeLeft   = TotalSize;
+    /* If the write position is NOT at the tail of the buffer, then its a fragement */
+    Buffer->IsFragment = (ReadIdx != EndIdx);
+    Buffer->SizeLeft   = EndIdx;
     Buffer->LastOffset = ReadIdx;
     Buffer->EndIdx     = EndIdx;
     Buffer->BlockSize  = 0;
@@ -286,9 +272,21 @@ int32 CFE_ES_SysLogWrite_Unsync(const char *SpecStringPtr, ...)
  *-----------------------------------------------------------------*/
 void CFE_ES_SysLogReadData(CFE_ES_SysLogReadBuffer_t *Buffer)
 {
-    size_t BlockSize;
+    size_t            BlockSize;
+    static const char FRAGMENT_TAG[] = "<<FRAGMENT>> ";
 
-    Buffer->BlockSize = 0;
+    if (Buffer->IsFragment)
+    {
+        /* Add a tag indicating that this block of data does not begin w/a complete message */
+        memcpy(Buffer->Data, FRAGMENT_TAG, sizeof(FRAGMENT_TAG) - 1);
+        Buffer->BlockSize  = sizeof(FRAGMENT_TAG) - 1;
+        Buffer->IsFragment = false;
+    }
+    else
+    {
+        Buffer->BlockSize = 0;
+    }
+
     while (Buffer->SizeLeft > 0 && Buffer->BlockSize < sizeof(Buffer->Data))
     {
         /*
@@ -320,9 +318,9 @@ void CFE_ES_SysLogReadData(CFE_ES_SysLogReadBuffer_t *Buffer)
 
         memcpy(&Buffer->Data[Buffer->BlockSize], &CFE_ES_Global.ResetDataPtr->SystemLog[Buffer->LastOffset], BlockSize);
 
-        Buffer->BlockSize += BlockSize;
+        Buffer->BlockSize  += BlockSize;
         Buffer->LastOffset += BlockSize;
-        Buffer->SizeLeft -= BlockSize;
+        Buffer->SizeLeft   -= BlockSize;
     }
 }
 
@@ -449,7 +447,10 @@ int32 CFE_ES_SysLogDump(const char *Filename)
     OsStatus = OS_OpenCreate(&fd, Filename, OS_FILE_FLAG_CREATE | OS_FILE_FLAG_TRUNCATE, OS_WRITE_ONLY);
     if (OsStatus != OS_SUCCESS)
     {
-        CFE_EVS_SendEvent(CFE_ES_SYSLOG2_ERR_EID, CFE_EVS_EventType_ERROR, "Error creating file %s, RC = %ld", Filename,
+        CFE_EVS_SendEvent(CFE_ES_SYSLOG2_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Error creating file %s, RC = %ld",
+                          Filename,
                           (long)OsStatus);
         return CFE_ES_FILE_IO_ERR;
     }
@@ -487,7 +488,7 @@ int32 CFE_ES_SysLogDump(const char *Filename)
                     break;
                 }
 
-                WritePos += (long)OsStatus;
+                WritePos  += (long)OsStatus;
                 TotalSize += (long)OsStatus;
             }
 
@@ -525,7 +526,10 @@ int32 CFE_ES_SysLogDump(const char *Filename)
     }
     else
     {
-        CFE_EVS_SendEvent(CFE_ES_SYSLOG2_EID, CFE_EVS_EventType_DEBUG, "%s written:Size=%lu,Entries=%u", Filename,
+        CFE_EVS_SendEvent(CFE_ES_SYSLOG2_EID,
+                          CFE_EVS_EventType_DEBUG,
+                          "%s written:Size=%lu,Entries=%u",
+                          Filename,
                           (unsigned long)TotalSize,
                           (unsigned int)CFE_ES_Global.TaskData.HkPacket.Payload.SysLogEntries);
         Status = CFE_SUCCESS;

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 
-   NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+   NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
 
-   Copyright (c) 2020 United States Government as represented by the
+   Copyright (c) 2023 United States Government as represented by the
    Administrator of the National Aeronautics and Space Administration.
    All Rights Reserved.
 
@@ -38,7 +38,7 @@
       </EnumeratedDataType>
 
       <EnumeratedDataType name="ExceptionAction" shortDescription="Identifies action to take if exception occurs" >
-        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
         <EnumerationList>
           <Enumeration label="RESTART_APP" value="0" shortDescription="Restart application if exception occurs" />
           <Enumeration label="PROC_RESTART"  value="1" shortDescription="Restart processor if exception occurs" />
@@ -252,6 +252,7 @@
                \cfetlmmnemonic  \ES_ADDRVALID
             </LongDescription>
           </Entry>
+          <PaddingEntry sizeInBits="32" shortDescription="Padding for alignment"/>
           <Entry name="CodeAddress" type="MemAddress" shortDescription="The Address of the Application Code Segment">
             <LongDescription>
                \cfetlmmnemonic  \ES_CODEADDR
@@ -292,6 +293,7 @@
                \cfetlmmnemonic  \ES_EXCEPTNACTN
             </LongDescription>
           </Entry>
+          <PaddingEntry sizeInBits="8" shortDescription="Padding for alignment"/>
           <Entry name="Priority" type="TaskPriority" shortDescription="The Priority of the Application">
             <LongDescription>
                \cfetlmmnemonic  \ES_PRIORITY
@@ -317,6 +319,7 @@
                \cfetlmmnemonic  \ES_CHILDTASKS
             </LongDescription>
           </Entry>
+          <PaddingEntry sizeInBits="32" shortDescription="Padding for 64-bit packet alignment"/>
         </EntryList>
       </ContainerDataType>
 
@@ -430,7 +433,9 @@
               #CFE_ES_ExceptionAction_PROC_RESTART=On exception, perform a Processor Reset
             </LongDescription>
           </Entry>
+          <PaddingEntry sizeInBits="8" shortDescription="32-bit alignment padding"/>
           <Entry name="Priority" type="BASE_TYPES/uint16" shortDescription="The new Applications runtime priority." />
+          <PaddingEntry sizeInBits="32" shortDescription="Padding for 64-bit alignment"/>
         </EntryList>
       </ContainerDataType>
 
@@ -494,8 +499,8 @@
           For command details, see #CFE_ES_PERF_SETFILTERMASK_CC
         </LongDescription>
         <EntryList>
-          <Entry name="FilterMaskNum" type="BASE_TYPES/uint32" shortDescription="Index into array of Filter Masks" />
-          <Entry name="FilterMask" type="BASE_TYPES/uint32" shortDescription="New Mask for specified entry in array of Filter Masks" />
+          <Entry name="FilterMaskNum" type="BASE_TYPES/uint8" shortDescription="Index into array of Filter Masks" />
+          <Entry name="FilterMask" type="BASE_TYPES/uint8" shortDescription="New Mask for specified entry in array of Filter Masks" />
         </EntryList>
       </ContainerDataType>
 
@@ -504,8 +509,8 @@
           For command details, see #CFE_ES_PERF_SETTRIGMASK_CC
         </LongDescription>
         <EntryList>
-          <Entry name="TriggerMaskNum" type="BASE_TYPES/uint32" shortDescription="Index into array of Trigger Masks" />
-          <Entry name="TriggerMask" type="BASE_TYPES/uint32" shortDescription="New Mask for specified entry in array of Trigger Masks" />
+          <Entry name="TriggerMaskNum" type="BASE_TYPES/uint8" shortDescription="Index into array of Trigger Masks" />
+          <Entry name="TriggerMask" type="BASE_TYPES/uint8" shortDescription="New Mask for specified entry in array of Trigger Masks" />
         </EntryList>
       </ContainerDataType>
 
@@ -542,6 +547,7 @@
                \cfetlmmnemonic  \ES_POOLHANDLE
             </LongDescription>
           </Entry>
+          <PaddingEntry sizeInBits="32" shortDescription="Padding for alignment"/>
           <Entry name="PoolStats" type="MemPoolStats" shortDescription="For more info, see #CFE_ES_MemPoolStats_t" />
         </EntryList>
       </ContainerDataType>

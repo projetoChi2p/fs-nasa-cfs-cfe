@@ -1,7 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,719-1, and identified as “core Flight System: Bootes”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2020 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -33,6 +33,6 @@
  * so any issues with paritial loading/byteswapping are morely likely
  * to be detected.
  */
-CFE_TEST_TestTable_t TestTable = {0xf007, 0xba11};
+CFE_TEST_TestTable_t TestTable = { 0xf007, 0xba11 };
 
-CFE_TBL_FILEDEF(TestTable, CFE_TEST_APP.TestTable, Table Test Table, cfe_test_tbl.tbl)
+CFE_TBL_FILEDEF(TestTable, CFE_TEST.TestTable, Table Test Table, cfe_test_tbl.tbl)
